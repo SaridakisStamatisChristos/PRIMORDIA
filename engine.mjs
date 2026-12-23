@@ -21,13 +21,15 @@ function founder(s,k){
  // Radius, mobility, thermal optimum, hunting, sense and six recurrent steering weights
  return [[9,1,23,.02,52],[12,.83,15,.12,65],[8,1.35,31,.06,47],[15,1.25,24,.94,78]][k].concat([1.5,.4,.3,.2,1,-.3].map(v=>v+random(s)*.5-.25),Array.from({length:9},()=>random(s)*1.6-.8))
 }
-export function create(seed=42,daily=false){
+export function create(seed=42,daily=false,neutral=false){
  const s={v:2,r:seed,seed,daily,uid:0,t:0,env:[23,80,10,75],food:[],cells:[],log:[],history:[],wall:false,charges:8,result:'',births:0,kills:0}
  for(let i=0;i<38;i++){
   const x=60+random(s)*1080,y=50+random(s)*740
   feed(s,x,y,145,24)
   for(let j=0;j<(i%4===3?2:5);j++)born(s,point(s,x,y,170),i%4,founder(s,i%4))
  }
+ if(neutral)for(const c of s.cells)c.g.fill(0,11)
+ s.neutral=neutral
  event(s,daily?'Trial started':'Four lineages seeded')
  return s
 }

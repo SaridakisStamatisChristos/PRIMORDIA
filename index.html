@@ -19,11 +19,18 @@
 <div class="row"><b id="total"></b><span id="age"></span></div>
 <canvas width="540" height="130" id="graph" aria-label="Population by lineage over the last 120 seconds"></canvas>
 <div id="species"></div></article>
+<article><div class="row"><small>Interactions</small><span id="backend"></span></div>
+<div id="metrics"></div>
+<details id="lab"><summary>Experiment controls</summary>
+<label><input id="mute" type="checkbox"> Block signal reception</label>
+<label><input id="lock" type="checkbox"> Block energy exchange</label>
+<label><input id="solo" type="checkbox"> Disable adhesion</label>
+<p>Changes apply on the next tick. Disabling adhesion breaks existing bonds.</p></details></article>
 <article><small>Environment</small><div id="env"></div></article>
 <article><small>World events</small><div id="events"></div></article>
 </aside>
 </main>
 <dialog id="modal"><form method="dialog"><button aria-label="Close">×</button></form><div id="content"></div></dialog>
 <input type="file" id="upload" accept=".json,.gz" hidden>
-<script type="module" src="app.mjs"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js")</script><script type="module" src="app.mjs"></script>
 </body></html>

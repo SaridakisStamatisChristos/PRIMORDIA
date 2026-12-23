@@ -41,3 +41,9 @@ header{height:60px;padding:0 10px;gap:5px}header img{width:29px}strong{font-size
 main{display:block;height:auto}section{height:66dvh;min-height:440px}aside{border:0;border-top:1px solid var(--edge)}.top{top:14px}h1{font-size:19px}.time button{padding:8px;font-size:13px}
 .tools{bottom:12px;gap:0;padding:4px}.tools button{width:min(18vw,72px);padding:8px 3px;font-size:11px}.zoom{bottom:96px;right:12px}#mission{top:69px;left:12px}#toast{bottom:144px}#spec{top:48%;left:10px}#species{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#graph{height:44px}article{padding:16px 20px}
 }
+#backend{font:10px monospace;color:var(--mint)}
+#metrics{font-size:13px;color:#c3d4d7;margin:12px 0;line-height:1.75}
+summary{cursor:pointer;color:var(--mint);font-size:13px}
+details label{margin:8px 0;font-size:13px}
+input[type=checkbox]{width:auto;margin:0 6px 0 0;accent-color:var(--mint)}
+#spec{max-height:70%;overflow:auto}

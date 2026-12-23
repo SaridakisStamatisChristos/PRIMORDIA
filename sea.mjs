@@ -1,5 +1,6 @@
+import {renderer} from './gpu.mjs'
 import {colors,W,H} from './engine.mjs'
-const canvas=document.querySelector('#sea'),ctx=canvas.getContext('2d')
+const canvas=document.querySelector('#sea'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false}),ctx=gl?null:canvas.getContext('2d')
 let w,h,scale,ratio,zoom=1,x=600,y=420,drag,flash
 function surface(w,h){
  const c=document.createElement('canvas');c.width=w;c.height=h
@@ -51,6 +52,16 @@ function sprite(color,k){
  return c.canvas
 }
 const sprites=colors.map(sprite)
+const fleck=surface(180,180)
+fleck.drawImage(grain.canvas,0,0,180,180)
+let render
+function init(){
+ render=gl?renderer(gl,bed.canvas,[...sprites,fleck.canvas]):null
+ document.querySelector('#backend').textContent=gl?'Rust/WASM · WebGL2':'Rust/WASM · Canvas 2D'
+}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();render=null})
+canvas.addEventListener('webglcontextrestored',init)
+init()
 function view(){
  scale=Math.max(w/W,h/H)*zoom
  const bound=(v,l)=>Math.max(Math.min(l,v),0)
@@ -86,6 +97,7 @@ export function controls(tap){
  }
 }
 export function draw(s,id){
+ if(gl){render?.(s,id,x,y,w,h,scale,flash);return}
  const c=ctx
  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h)
  c.save();c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-x,-y)
@@ -95,11 +107,18 @@ export function draw(s,id){
  }
  for(const p of s.food)c.drawImage(grain.canvas,p.x-7,p.y-7,14,14)
  if(s.wall){c.fillStyle='#80d6e487';c.fillRect(597,0,6,H)}
+ const ids=new Map(s.cells.map(p=>[p.id,p]))
+ for(const p of s.cells){
+  const b=ids.get(p.parent)
+  if(b){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(b.x,b.y);c.strokeStyle='#68cff1';c.lineWidth=3;c.stroke()}
+ }
  for(const p of s.cells){
   c.save();c.translate(p.x,p.y);c.rotate(p.a)
   let r=p.g[0]*2.7
   c.scale(1+.045*Math.sin(s.t*.4+p.id),1)
   c.drawImage(sprites[p.k],-r,-r,r*2,r*2)
+  if(p.sent>.01)dot(c,0,0,3,'#ffdb54')
+  if(p.pulseA+p.pulseB>.05){c.beginPath();c.arc(0,0,r*.75,0,6.29);c.strokeStyle='#64e8ff66';c.stroke()}
   if(p.id===id){c.strokeStyle='white';c.lineWidth=1.5;c.beginPath();c.arc(0,0,r*.8,0,6.29);c.stroke()}
   c.restore()
  }
