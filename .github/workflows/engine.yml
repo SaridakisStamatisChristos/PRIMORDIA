@@ -1,0 +1,25 @@
+name: Engine
+on:
+  push:
+    branches: [feature/wasm-ecology]
+    paths: ['**.rs','**.mjs','**.html','**.css','.github/workflows/engine.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --edition 2021 --target wasm32-unknown-unknown -O --crate-type cdylib -C strip=symbols engine.rs -o core.wasm
+          node --test test.mjs
+          node experiment.mjs | tee results.txt
+          npm install --no-save playwright-core
+          python3 -m http.server 8111 &
+          node browser.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add core.wasm results.txt
+          git diff --cached --quiet || git commit -m "Build verified WASM and record seeded observations"
+          git push
