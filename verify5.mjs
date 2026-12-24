@@ -26,7 +26,7 @@ for(const file of ['world.wasm',...process.argv.slice(2)]){
  assert.equal(w.fingerprint()>>>0,3806371135)
  w.save();w.run(94);let d=w.fingerprint()
  w.restore();w.run(94);assert.equal(w.fingerprint(),d)
- const view=()=>new Int32Array(w.memory.buffer,w.view(),32)
+ const view=()=>{const p=w.view();return new Int32Array(w.memory.buffer,p,32)}
  w.init(6047,0)
  for(const [t,n] of [[2653,1],[2705,2],[2726,3]]){
  w.run(t-view()[0]);assert.equal(view()[7],n);assert.equal(view()[21],t);assert.equal(view()[22],30)

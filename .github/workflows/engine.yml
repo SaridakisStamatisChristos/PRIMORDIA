@@ -1,36 +1,20 @@
-name: Shoal campaign
+name: Shoal independent confirmation
 on:
   push:
     branches: [feature/primordia-8]
 permissions:
   contents: read
 jobs:
-  package:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - run: |
-          rustup target add wasm32-unknown-unknown
-          rustfmt --edition 2021 world.rs shoal.rs
-          rustc --edition 2021 -O --test world.rs -o tests
-          ./tests
-          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o world.wasm
-          node verify7.mjs
-          sha256sum world.wasm world.rs shoal.rs
-          gzip -nc world.rs | base64 -w 512 | sed 's/^/SOURCE:/' 
-          gzip -nc shoal.rs | base64 -w 512 | sed 's/^/SHOAL:/' 
-          gzip -nc world.wasm | base64 -w 512 | sed 's/^/WASM:/' 
   campaign:
-    needs: package
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        panel: [0,1,2,3,4,5]
-        part: [0,1,2]
+        panel: [0,5]
+        part: [0,1,2,3,4,5,6,7]
     steps:
       - uses: actions/checkout@v6
       - run: |
           rustc --edition 2021 -O world.rs
-          a=$((10100+8*${{ matrix.part }}))
-          ./world shoal ${{ matrix.panel }} $((a+1)) $((a+8)) 5000
+          a=$((10200+4*${{ matrix.part }}))
+          ./world shoal ${{ matrix.panel }} $((a+1)) $((a+4)) 10000

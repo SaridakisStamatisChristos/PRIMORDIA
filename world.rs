@@ -57,7 +57,7 @@ struct Link {
 }
 #[derive(Clone)]
 struct Genome {
- seam:[i32;2],
+    seam: [i32; 2],
     program: [i32; 7],
     grip: i32,
     enzyme: i32,
@@ -69,7 +69,8 @@ impl Genome {
     fn plain() -> Self {
         Self {
             g: [0; 16],
-            seam:[0;2],program: [0; 7],
+            seam: [0; 2],
+            program: [0; 7],
             grip: 0,
             enzyme: 0,
             recognition: 0,
@@ -227,7 +228,7 @@ struct Observer {
 }
 #[derive(Clone)]
 struct World {
- drainage:Drain,
+    drainage: Drain,
     study: Study,
     silt: [i32; N],
     washed: u32,
@@ -274,7 +275,7 @@ impl Components {
 impl World {
     fn new(seed: u32, mask: u32, genome: Genome) -> Self {
         let mut w = World {
- drainage:Drain::default(),
+            drainage: Drain::default(),
             study: Study::default(),
             silt: [28; N],
             washed: 0,
@@ -406,12 +407,14 @@ impl World {
                     && accepts
                     && !(self.isolate && (a.tag || b.tag))
                     && if linked {
-                        if self.mask&SHOAL!=0 && self.mask&COUPLED==0{
- // A pinched birth joint and a surface contact use the same material
- // once attached. Surface affinity controls only new external contacts.
- let joint=a.seam(self.mask).min(b.seam(self.mask)).max(affinity);
- limit-affinity+joint>tension && joint>=-4
- }else{limit > tension && affinity >= -4}
+                        if self.mask & SHOAL != 0 && self.mask & COUPLED == 0 {
+                            // A pinched birth joint and a surface contact use the same material
+                            // once attached. Surface affinity controls only new external contacts.
+                            let joint = a.seam(self.mask).min(b.seam(self.mask)).max(affinity);
+                            limit - affinity + joint > tension && joint >= -4
+                        } else {
+                            limit > tension && affinity >= -4
+                        }
                     } else {
                         affinity > 0 && self.r.draw(32) < affinity
                     };
@@ -576,7 +579,9 @@ impl World {
             self.exchange()
         }
         self.motion();
- if self.mask&SHOAL!=0{self.drain()}
+        if self.mask & SHOAL != 0 {
+            self.drain()
+        }
         let offset = self.r.draw(N as u32) as usize;
         let mut births = vec![];
         for k in 0..N {
@@ -623,7 +628,13 @@ impl World {
                     + (c.dna.net.len() as i32 + 1) / 2
                     + (t[4] - 112 - c.trait_at(12)).abs() / 38
                     + t[3] / 48;
-            c.e = (c.e + respiration * 3 - upkeep + extra - if self.mask&SHOAL!=0 && self.mask&COUPLED==0 {c.seam(self.mask).max(0)/24}else{0}).min(190);
+            c.e = (c.e + respiration * 3 - upkeep + extra
+                - if self.mask & SHOAL != 0 && self.mask & COUPLED == 0 {
+                    c.seam(self.mask).max(0) / 24
+                } else {
+                    0
+                })
+            .min(190);
             c.stress =
                 (c.stress * 2 / 3 + c.b.count_ones() as i32 + (c.trait_at(3).abs() / 8)).min(90);
             if self.r.draw(12) == 0 {
@@ -677,10 +688,14 @@ impl World {
                         }
                     }
                 }
-                if self.mask&SHOAL!=0{
- for v in &mut dna.seam{if self.r.draw(100)<6{*v=(*v+self.r.draw(25)-12).clamp(-64,64)}}
- }
- dna.edit(&mut self.r, mate.as_ref(), self.mask & REG == 0);
+                if self.mask & SHOAL != 0 {
+                    for v in &mut dna.seam {
+                        if self.r.draw(100) < 6 {
+                            *v = (*v + self.r.draw(25) - 12).clamp(-64, 64)
+                        }
+                    }
+                }
+                dna.edit(&mut self.r, mate.as_ref(), self.mask & REG == 0);
                 if self.mask & ESTUARY != 0 {
                     for gene in [&mut dna.grip, &mut dna.enzyme, &mut dna.recognition] {
                         if self.r.draw(100) < 5 {
@@ -958,11 +973,16 @@ fn digest(w: &World) -> u32 {
     ] {
         add(a)
     }
-    if w.mask&SHOAL!=0{
- add(w.drainage.lost);add(w.drainage.held);
- for c in w.cells.iter().flatten(){for v in c.dna.seam{add(v as u32)}}
- }
- if w.mask & MOSAIC != 0 {
+    if w.mask & SHOAL != 0 {
+        add(w.drainage.lost);
+        add(w.drainage.held);
+        for c in w.cells.iter().flatten() {
+            for v in c.dna.seam {
+                add(v as u32)
+            }
+        }
+    }
+    if w.mask & MOSAIC != 0 {
         for c in w.cells.iter().flatten() {
             for x in c
                 .dna
@@ -1091,11 +1111,13 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
-    if args[1]=="shoal"{
- for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap(){shoal(args[2].parse().unwrap(),seed,args[5].parse().unwrap())}
- return
- }
- if args[1] == "mosaic" {
+    if args[1] == "shoal" {
+        for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap() {
+            shoal(args[2].parse().unwrap(), seed, args[5].parse().unwrap())
+        }
+        return;
+    }
+    if args[1] == "mosaic" {
         for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap() {
             mosaic(args[2].parse().unwrap(), seed)
         }
@@ -1245,21 +1267,25 @@ mod browser {
                         (s.sums[k] * 1000000. / s.windows.max(1) as f64).round() as i32;
                     data[at + 15 + k] = (s.last[k] * 1000000.).round() as i32;
                 }
-                if w.mask&SHOAL!=0{
- let d=&w.drainage;
- let every=period(w.mask);
- data[at+19]=every as i32;
- data[at+20]=d.pulses as i32;
- data[at+21]=d.lost as i32;
- data[at+22]=d.held as i32;
- data[at+23]=w.obs.merges as i32;
- for i in 0..N{
- let p=at+32+4*N+2*i;
- data[p]=i32::from(w.mask&DRY==0&&open_pore(w.seed,1+w.tick/every,i));
- if let Some(c)=&w.cells[i]{data[p+1]=c.seam(w.mask)}
- }
- }
- data[26] = w.washed as i32;
+                if w.mask & SHOAL != 0 {
+                    let d = &w.drainage;
+                    let every = period(w.mask);
+                    data[at + 19] = every as i32;
+                    data[at + 20] = d.pulses as i32;
+                    data[at + 21] = d.lost as i32;
+                    data[at + 22] = d.held as i32;
+                    data[at + 23] = w.obs.merges as i32;
+                    for i in 0..N {
+                        let p = at + 32 + 4 * N + 2 * i;
+                        data[p] = i32::from(
+                            w.mask & DRY == 0 && open_pore(w.seed, 1 + w.tick / every, i),
+                        );
+                        if let Some(c) = &w.cells[i] {
+                            data[p + 1] = c.seam(w.mask)
+                        }
+                    }
+                }
+                data[26] = w.washed as i32;
                 data[27] = w.released as i32;
                 data[28] = i32::from(w.surge());
                 let (tagged, clusters) = w.tagged_counts();
