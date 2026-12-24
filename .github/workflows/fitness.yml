@@ -1,0 +1,20 @@
+name: Relay group reproduction
+on:
+  push:
+    branches: [feature/primordia-11]
+    paths: ['.github/workflows/fitness.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [14001,14003,14005,14007,14009,14011,14013,14015,14017,14019,14021,14023,14025,14027,14029,14031]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          python3 fitness11.py
+          rustc --edition 2021 -O world.rs
+          start=${{ matrix.seed }}
+          seq "$start" "$((start+1))" | xargs -P 2 -I@ ./world relay @
