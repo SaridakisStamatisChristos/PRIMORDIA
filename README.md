@@ -1,97 +1,78 @@
-# PRIMORDIA 8.0 · Shoal
+# PRIMORDIA 9.0 · Pulse
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Watch the 19-cycle lineage](https://saridakisstamatischristos.github.io/PRIMORDIA/?record8=1) · [Start its world](https://saridakisstamatischristos.github.io/PRIMORDIA/?shoal=10124&fast=1) · [7.0 and earlier](MOSAIC.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Watch seven splits without an age limit](https://saridakisstamatischristos.github.io/PRIMORDIA/?record9=free) · [Data](pulse.csv) · [8.0 and earlier](SHOAL.md)
 
-**Staying attached often helped descendants survive on a porous reef. Stable multicellularity remains unconfirmed.** The longest branch reached 19 consecutive cycles in the initial experiment and 14 on fresh seeds. Every split in the 19-cycle replay coincided with the disappearance of a cell at the age limit.
+**A group can split repeatedly while every parent cell survives separation.** Across 144 simulated worlds, the longest such chain reached eight cycles. With automatic age expiry removed, the best reached seven. The persistence criterion remains 20 consecutive cycles. Adaptive multicellularity remains an open question.
 
-## Why a reef?
+## What changed
 
-In [7.0](MOSAIC.md), adhesion tended to decline even when cells exchanged resources. Shoal tests whether a local physical hazard can make attachment worthwhile and whether descendants can maintain bonds without sticking to every neighbor.
+Every split in [Shoal's 19-cycle replay](SHOAL.md) coincided with a cell disappearing at the age limit. Many previous uncapped trials also ran out of time before reaching their generation target. Pulse compares equal time windows and measures survival at each split directly.
 
-* Every 16 ticks (10 under frequent drainage), a seed and pulse number determine the open pores independently of the population. Each site has approximately a 39% chance of opening. Coral rings preview the next pulse.
-* After movement, cells on solid ground can support neighbors through actual bonds. Support travels up to three edges in synchronous passes. Elasticity and strain affect transmission. Unsupported cells over openings are swept away. Holding on adds stress.
-* Two mutable inherited parameters let a cell regulate attachment at division separately from adhesion on contact. Memory and the developmental mark influence expression. New parameters start at zero. Bonds still carry costs and can break.
+The default world uses seed 11009, standard drainage, no automatic age expiry and an evolvable response to energy. This example was selected after the experiment to show a seven-cycle lineage. Open **9.0 results** to inspect all conditions, compare a marked fragment with its detached copy, or reconstruct a world at its record tick. Reconstruction replaces the active world and checkpoint. The three short replays leave the active world intact.
 
-There are no prescribed cell roles, rewards for group size or commands to split. The observer never selects which cells reproduce. The physical rules are in [shoal.rs](shoal.rs) and [world.rs](world.rs).
+[Pulse](pulse.rs) adds one inherited coefficient, initially zero. At each division the daughter has a 6% chance of a change between −12 and 12, bounded to ±64. The coefficient multiplies energy relative to 70, scaled to ±1 across a deviation of 48. The mean endpoint adjustment changes how much tension an existing joint withstands. Either sign can evolve. No cell receives group size, lineage depth or a reward for separation. Mutation and lifespan assignments use separate deterministic functions of seed and cell ID, leaving the dynamics random stream untouched.
 
-## What counts as a cycle?
+## How we counted
 
-A connected group with one founder label and at least five ticks of history splits. Within 65 ticks, at least two fragments must simultaneously be at least five ticks old and exceed their respective separation sizes through new births. Mergers interrupt tracking. Depth follows a single branch through qualifying fragments. The persistence criterion remains **20 consecutive cycles**. Founder labels can span genetic differences, and losing a cell can fragment a group. Even crossing 20 would require separate evidence of adaptation.
+The [observer](world.rs) keeps the existing cycle definition. A single-founder group aged at least five ticks separates. Within 65 ticks at least two fragments must simultaneously be at least five ticks old and exceed their separation sizes through new births. Mergers interrupt tracking.
 
-Open **8.0 results** to inspect a seed or compare the three replays. Step through **Before**, **Split** and **Regrowth**. Red marks cells lost at the split, and gold tracks the next parent where known. Only qualifying fragments appear after separation. **Run to record** replaces the current world and checkpoint, advancing to the first occurrence of peak depth or the final tick if no cycle qualified.
+A **loss-free cycle** additionally requires every cell from the parent on the previous tick to survive the separation tick. Newborns cannot replace missing members. A qualifying split with a loss resets this streak. A cell can die during later regrowth. The term describes one tick, and cannot distinguish active separation from passive mechanical rupture. The three featured replays independently check the full set of cell IDs across every separation, including cells in fragments that never regrow. Only qualifying fragments appear in the replay after separation.
 
-## Matched experiments
+## Matched trials
 
-The target measures maximum cell descent depth. Each run stops at its target, extinction or 70 times the target in ticks. Each row summarizes the distribution of maximum branch depth across worlds. Cycles count all qualifying events across all branches. Matching seeds aligns initial conditions but subsequent trajectories can diverge.
+[Native experiment](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51590540599) · [WASM replay checks](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51590925506)
 
-[Initial data](shoal.csv) · [Experiment log](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51569107327) · Seeds 10101–10124 in each condition. All 144 reached 5,000 generations.
+Each of 12 fresh seeds (11001–11012) ran under both bond rules, two drainage intervals and three lifespan rules. All 144 worlds completed 180,000 ticks each, for 25,920,000 ticks and 108,938,414 births. The fixed cutoff is 65 ticks, varied cutoffs range from 32 to 98 and uncapped cells can still die from other causes. Equal time permits different generation counts. Uncapped worlds reached generations 930–5,461.
 
-| Panel | Condition | Cycles | Median depth | Best | Late intact wins |
-|---|---|---:|---:|---:|---:|
-| 0 | Standard reef | 122,119 | 9 | 15 | 17/24 |
-| 1 | No drainage | 10,963 | 6 | 9 | 10/24 |
-| 2 | No support through bonds | 6,503 | 6 | 13 | 11/24 |
-| 3 | Same adhesion trait at birth and contact | 30,688 | 6.5 | 11 | 17/24 |
-| 4 | No bonds | 0 | 0 | 0 | — |
-| 5 | Frequent drainage | 186,777 | 10 | 19 | 17/24 |
+| Panel | Bonds | Drain interval | Age cutoff | Loss-free cycles | Median streak | Best streak | Best including losses |
+|---:|---|---:|---|---:|---:|---:|---:|
+| 0 | Shoal | 16 | Fixed | 6,680 | 3 | 8 | 15 |
+| 1 | Shoal | 16 | Varied | 3,269 | 3 | 4 | 10 |
+| 2 | Shoal | 16 | None | 17,556 | 4 | 7 | 9 |
+| 3 | Shoal | 10 | Fixed | 3,441 | 3 | 6 | 18 |
+| 4 | Shoal | 10 | Varied | 5,393 | 2.5 | 6 | 11 |
+| 5 | Shoal | 10 | None | 9,259 | 3.5 | 7 | 10 |
+| 6 | Pulse | 16 | Fixed | 4,654 | 3 | 5 | 10 |
+| 7 | Pulse | 16 | Varied | 7,617 | 3 | 7 | 10 |
+| 8 | Pulse | 16 | None | 15,979 | 4.5 | 7 | 9 |
+| 9 | Pulse | 10 | Fixed | 5,888 | 2.5 | 8 | 15 |
+| 10 | Pulse | 10 | Varied | 1,887 | 2 | 5 | 8 |
+| 11 | Pulse | 10 | None | 14,381 | 4 | 6 | 9 |
 
-The standard reef produced a deeper branch than no drainage on 22 of 24 seeds, no support on 20 and coupled adhesion on 19. Comparisons with 7.0 also differ in duration and seeds.
+Of 731,978 qualifying cycles, 96,004 (13.1%) were loss-free. Both bond rules produced a median best streak of three and a maximum of eight. In 72 matched comparisons, Pulse produced a longer streak in 27, a shorter one in 26 and tied in 19. The same seeds recur across conditions. The higher total count under Pulse (50,406 versus 45,598) gives little evidence of a persistence advantage.
 
-[Confirmation data](confirm.csv) · [Experiment log](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51569538198) · Fresh seeds 10201–10232. Of 64 worlds, 63 reached 10,000 generations. Frequent seed 10221 went extinct at generation 4,046.
+### Did record fragments benefit from attachment?
 
-| Panel | Condition | Cycles | Median depth | Best | Late intact wins |
-|---|---|---:|---:|---:|---:|
-| 0 | Standard reef | 203,791 | 9 | 14 | 22/32 |
-| 5 | Frequent drainage | 284,090 | 8.5 | 13 | 22/31 |
+For each world's first observation of its best loss-free streak, we marked the first qualifying fragment and copied the world. In one branch the marked cells and their descendants lost adhesion. The other retained its usual dynamics. We summed living marked cells over 600 ticks. Panel 5, seed 11005 had no eligible event.
 
-The 208 worlds produced 170,243,717 births and 844,931 qualifying events. None reached depth 20. Frequent drainage increased the number of cycles but its record depth did not replicate.
+Across 143 comparisons, intact copies won 98, lost 41 and tied four. At tick 600, 13 intact and three detached copies still had marked cells. These retrospectively selected fragments may be unrepresentative.
 
-### Did attachment help?
+| Replay | Seed | Streak | Intact cell-ticks | Detached cell-ticks |
+|---|---:|---:|---:|---:|
+| [Shoal](https://saridakisstamatischristos.github.io/PRIMORDIA/?record9=base) | 11005 | 8 | 138 | 347 |
+| [Pulse](https://saridakisstamatischristos.github.io/PRIMORDIA/?record9=response) | 11001 | 8 | 79 | 16 |
+| [Pulse without age expiry](https://saridakisstamatischristos.github.io/PRIMORDIA/?record9=free) | 11009 | 7 | 1,239 | 478 |
 
-**Compare adhesion** follows a marked lineage for 600 ticks in two copies of the world. One retains normal behavior. In the other, the marked cells and descendants lose adhesion. A win means a greater sum of living marked cells over time. Early sampling starts at tick 1,000 and late sampling halfway to the generation target. Each uses an eligible single-founder group of at least four cells aged as a group for at least five ticks. The record sample follows a qualifying fragment at the first occurrence of maximum depth. These samples can involve different lineages.
-
-On the fresh seeds, intact groups won 44 of 63 late comparisons, lost 18 and tied once. Marked cells remained at tick 600 in 22 intact copies and six detached copies. Yet the 19-cycle record fragment scored only 115 cell-ticks intact against 537 detached. Both disappeared. A population-level advantage does not establish an advantage for the record lineage.
-
-### How much did the age limit matter?
-
-[Cell losses](losses.csv) · [Sensitivity data](lifespan.csv) · [Experiment log](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51570212620)
-
-Across the three featured chains (seeds 10119, 10124 and 10226), all 48 splits lost at least one cell whose previous age was 65. In seed 10124 each split lost exactly one such cell. The audit compares membership across ticks. Other hazards can act on the same tick, so it cannot identify each cause of death.
-
-We reran both drainage rates on the initial 24 seeds with two isolated changes to the native simulator. The varied cutoff uses cell ID and seed to assign ages 32–98 without consuming simulation random draws. Uncapped cells still face starvation and other hazards. The browser keeps the original fixed cutoff.
-
-| Cutoff | Drainage | Median depth | Best | Reached generation 5,000 |
-|---|---|---:|---:|---:|
-| Varied | Standard | 7 | 11 | 24/24 |
-| Varied | Frequent | 8.5 | 11 | 24/24 |
-| None | Standard | 7.5 | 11 | 10/24 |
-| None | Frequent | 8 | 13 | 3/24 |
-
-All 35 unfinished runs reached the 350,000-tick cap. The uncapped runs therefore have unequal generational exposure. These 96 follow-ups show repeated regrowth without mandatory age expiry, with weaker evidence for long chains. A useful next test would compare equal exposure and track splits with no missing cells separately.
+All six copies in these three examples lost their marked lineage by tick 600. Longer survival, heritable group traits and a reproducible advantage for those traits would strengthen the case for adaptation.
 
 ## Reproduce
 
-Serve the repository with Python 3 and open http://localhost:8111/ in a WebGL2 browser.
+Serve the repository with `python3 -m http.server 8111` and open http://localhost:8111/. Use Rust and recent Node.js for the following checks.
 
 ```sh
-python3 -m http.server 8111
-```
-
-With Rust, Python 3 and Node.js installed, run individual checks or the full campaigns from the repository root.
-
-```sh
+rustc --edition 2021 -O --test world.rs -o /tmp/tests
+/tmp/tests
 rustc --edition 2021 -O world.rs -o /tmp/world
-/tmp/world shoal 5 10124 10124 5000
-python3 reproduce.py --panels 01234567 --jobs 4
-node verify8.mjs --all
-node record8.mjs 5 > /tmp/rapid.json
-node audit-losses.js > /tmp/losses.csv
-diff losses.csv /tmp/losses.csv
-for rule in varied uncapped; do
-  for panel in 0 5; do
-    python3 lifespan.py "$rule" "$panel" 10101 10124 --check
+/tmp/world pulse 8 11009 180000
+for panel in $(seq 0 11); do
+  for seed in $(seq 11001 11012); do
+    /tmp/world pulse "$panel" "$seed" 180000
   done
-done
+done | sed 's/^DATA//' | diff -u <(tail -n +2 pulse.csv) -
+node verify9.mjs all
+node record9.mjs | diff -u pulse.json -
+node record9.mjs free | diff -u free.json -
+node record9.mjs response | diff -u response.json -
 ```
 
-The reproduction driver uses 6 and 7 for the confirmation panels. [WASM verification](verify8.mjs) checks the 208 release worlds and 551 paired comparisons. The lifespan variants run separately. In the CSVs, first20 is zero when the criterion was never reached. Held counts supported exposures, including repeated exposures. Each sample block contains the starting tick, group and size followed by intact and cut descendant cell-ticks, final counts, final group counts and peak group counts. A zero starting tick means no sample. The final four columns use [Mosaic's selection decomposition](MOSAIC.md).
+The loop uses Bash. Pass one seed to verify9.mjs for a shorter check. CSV columns give the world configuration, final state and aggregate counts, ordinary depth, loss-free counts and depth, state fingerprint and record sample. A zero record tick indicates an unavailable comparison. Each comparison reports descendant cell-ticks, final cell count, final connected groups containing marked cells and peak such groups. The earlier [Shoal guide](SHOAL.md) covers the habitat, control conditions and historical experiments.
