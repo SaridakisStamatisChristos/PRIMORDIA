@@ -1,0 +1,28 @@
+name: Check sensitivity to fixed cell lifespan
+on:
+  push:
+    branches: [feature/primordia-8]
+    paths: ['lifespan.py','audit-losses.js','.github/workflows/lifespan.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          node audit-losses.js
+          python3 lifespan.py fixed 5 10124 10124 --check
+  experiment:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [0,5]
+        rule: [varied,uncapped]
+        part: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          a=$((10100+6*${{ matrix.part }}))
+          python3 lifespan.py ${{ matrix.rule }} ${{ matrix.panel }} $((a+1)) $((a+6))
