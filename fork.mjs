@@ -1,12 +1,12 @@
 // Reconstruct one unedited checkpoint off the UI thread, then reuse it
 // for both treatments. The interactive world's saved state is untouched.
-export function compare(w,{seed,mask,tick,body}){
+export function compare(w,{seed,mask,tick,body,silence=false}){
  const view=()=>{const p=w.view();return new Int32Array(w.memory.buffer,p,32)}
  w.init(seed,mask)
  w.run(tick)
  if(view()[0]!==tick)throw Error('World ended before this checkpoint')
  w.save()
- return [0,1].map(cut=>{
+ return [0,silence?2:1].map(cut=>{
   w.restore()
   w.label(body,cut)
   const trace=[],initial=view()[29]

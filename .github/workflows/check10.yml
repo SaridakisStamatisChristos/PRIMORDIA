@@ -1,0 +1,24 @@
+name: Loom replay and matched offspring
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/primordia-10]
+    paths: ['**.rs','world.wasm','loom.csv','verify10.mjs','match10.py','fork.mjs','.github/workflows/check10.yml']
+  pull_request:
+    paths: ['**.rs','world.wasm','loom.csv','verify10.mjs','match10.py','fork.mjs']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [12001,12002,12003,12004,12005,12006,12007,12008,12009,12010,12011,12012,12013,12014,12015,12016]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          python3 match10.py ${{ matrix.seed }} &
+          pid=$!
+          node verify10.mjs ${{ matrix.seed }}
+          wait "$pid"
