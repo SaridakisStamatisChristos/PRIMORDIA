@@ -61,13 +61,14 @@ switches.forEach((key,i)=>$(key).onchange=()=>{
  s.knockout=(s.knockout||0)^(1<<i)
  dirty=true
 })
+const evolutionSummary=$('evolutionSummary')??$('observatory').insertAdjacentElement('afterend',document.createElement('div'))
 function stats(){
  const o=observations(s)
  $('metrics').innerHTML=[['Bonds',o.links],['Largest group',o.largest],['Oldest bond',(o.oldest/20).toFixed(1)+' s'],['Sending / sensing',o.tx+' / '+o.rx],['Energy sent per tick',o.transfer.toFixed(2)]].map(([label,v])=>'<div class="row">'+label+'<output>'+v+'</output></div>').join('')
  $('lab').hidden=s.daily
  switches.forEach((k,i)=>$(k).checked=!!(s.knockout&(1<<i)))
  const m=scan(s)
- $('summary').textContent=m.origins+' families · '+m.peak+' extra neurons max · '+s.evo.findings.length+' events'
+ evolutionSummary.textContent=m.origins+' families · '+m.peak+' extra neurons max · '+s.evo.findings.length+' events'
  const n=census(s)
  $('total').textContent=s.cells.length.toLocaleString()
  $('age').textContent=time(Math.floor(s.t/20))+' · Gen '+s.cells.reduce((m,c)=>Math.max(c.gen,m),0)

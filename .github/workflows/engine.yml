@@ -28,3 +28,5 @@ jobs:
         run: |
           node experiment.mjs > /tmp/replica.csv
           diff -u results.txt /tmp/replica.csv
+          node assays.mjs > /tmp/paired.csv
+          diff -u assays.csv /tmp/paired.csv

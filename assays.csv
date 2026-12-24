@@ -1,0 +1,27 @@
+seed,tick,disabled,normalCells,blockedCells,normalBirths,blockedBirths,trigger
+42,20,8,205,194,113,112,Controller growth
+42,20,16,205,206,113,108,Recycling exceeded 5 units
+42,160,1,182,180,67,66,Three or more signal responses
+42,360,4,144,145,52,71,Persistent bond and a cluster of 3+
+42,380,2,137,137,48,48,Energy transfer exceeded 0.05 per tick
+71,20,16,186,188,114,113,Recycling exceeded 5 units
+71,40,8,189,197,110,113,Controller growth
+71,120,1,178,186,76,77,Three or more signal responses
+71,340,4,142,157,60,60,Persistent bond and a cluster of 3+
+71,1200,2,102,108,84,89,Energy transfer exceeded 0.05 per tick
+7281,20,8,222,222,113,113,Controller growth
+7281,20,16,222,224,113,119,Recycling exceeded 5 units
+7281,120,1,227,213,71,70,Three or more signal responses
+7281,200,2,205,210,64,66,Energy transfer exceeded 0.05 per tick
+7281,780,4,146,147,68,66,Persistent bond and a cluster of 3+
+113,20,8,187,185,124,123,Controller growth
+113,20,16,187,186,124,122,Recycling exceeded 5 units
+113,100,1,191,178,81,81,Three or more signal responses
+113,340,4,164,158,56,56,Persistent bond and a cluster of 3+
+113,580,2,151,145,77,70,Energy transfer exceeded 0.05 per tick
+937,20,8,206,208,119,118,Controller growth
+937,20,16,206,194,119,121,Recycling exceeded 5 units
+937,60,1,212,208,84,77,Three or more signal responses
+937,580,4,116,123,38,43,Persistent bond and a cluster of 3+
+937,640,2,109,109,40,40,Energy transfer exceeded 0.05 per tick
+937,1420,32,159,153,98,102,Metabolic spread above 0.25 in a cluster
