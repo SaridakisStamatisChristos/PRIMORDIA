@@ -1,0 +1,20 @@
+name: Basin exposure confirmation
+on:
+  push:
+    branches: [research/basin-fitness]
+    paths: ['.github/workflows/exposure.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [19001,19017,19033,19049,19065,19081,19097,19113,19129,19145,19161,19177,19193,19209,19225,19241,19257,19273,19289,19305,19321,19337,19353,19369]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          bash instrument.sh
+          start=${{ matrix.seed }}
+          seq "$start" "$((start+15))" | xargs -P 2 -I@ ./study arena @
