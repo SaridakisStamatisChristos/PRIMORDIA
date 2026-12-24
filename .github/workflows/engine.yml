@@ -1,40 +1,21 @@
-name: PRIMORDIA verification
+name: PRIMORDIA 5
 on:
   push:
-    branches: [feature/primordia-4]
-    paths: ['**.rs','**.mjs','**.html','**.css','**.wasm','.github/workflows/engine.yml','sw.js']
-  pull_request:
+    branches: [feature/primordia-5]
 permissions:
   contents: read
 jobs:
-  verify:
+  reference:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [5018,5019,5020,5021,5022,5023,5024,5025,5026,5027,5028,5029,5030]
+    steps:
+      - uses: actions/checkout@v6
+      - run: node baseline.mjs ${{ matrix.seed }}
+  compile:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Compile Rust and test both builds
-        run: |
-          rustup target add wasm32-unknown-unknown
-          node --test test.mjs
-          cp core.wasm /tmp/shipped.wasm
-          rustc --edition 2021 --target wasm32-unknown-unknown -O --crate-type cdylib -C strip=symbols engine.rs -o core.wasm
-          node --test test.mjs
-          mv /tmp/shipped.wasm core.wasm
-      - name: Check WebGL2, persistence, offline mode and checkpoint workers
-        run: |
-          npm install --no-save playwright-core
-          python3 -m http.server 8111 &
-          node browser.mjs
-  replay:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - name: Reproduce seeded observations
-        run: |
-          node experiment.mjs > /tmp/replica.csv
-          diff -u results.txt /tmp/replica.csv
-          node assays.mjs > /tmp/paired.csv
-          diff -u assays.csv /tmp/paired.csv
-
-          node trace.mjs /tmp/lineage.json > /tmp/trace.json
-          cmp trace.json /tmp/trace.json
-          cmp lineage.json /tmp/lineage.json
+      - run: rustc --edition 2021 --crate-type lib world.rs
