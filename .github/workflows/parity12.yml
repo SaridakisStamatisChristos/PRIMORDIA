@@ -1,0 +1,19 @@
+name: Full Basin parity
+on:
+  push:
+    branches: [feature/primordia-12]
+    paths: ['.github/workflows/parity12.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [16001,16007,16013,16019,16025,16031,16037,16043,16049,16055,16061,16067,16073,16079,16085,16091]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          start=${{ matrix.seed }}
+          node verify12.mjs "$start" "$((start+5))"
