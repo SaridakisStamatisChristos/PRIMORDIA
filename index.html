@@ -1,36 +1,35 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#09171d">
-<title>PRIMORDIA 4.0 · Evolution sandbox</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRIMORDIA 5.0 · Evolution laboratory</title>
+<meta name="theme-color" content="#061518"><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
+<script>if(/(?:^|[?&])(replay|seed)=/.test(location.search))location.replace('./classic.html'+location.search)</script>
+<link rel="stylesheet" href="reef.css"></head>
 <body>
-<header><img src="icon.svg" width="40" alt=""><strong>PRIMORDIA</strong><span class="space"></span><button id="guide" title="Field guide">? <span>Field guide</span></button><button id="observatory" aria-label="Observatory">Lab</button><button id="files">Worlds</button><button id="new" class="primary">＋ New world</button></header>
-<main>
-<section>
-<canvas id="sea" aria-label="Living sea. Tap to inspect a cell, drag to pan, scroll to zoom."></canvas>
-<div class="top"><div><small id="mode"></small><h1 id="world"></h1></div>
-<div class="time"><button id="play" aria-label="Pause">Ⅱ</button><button data-rate="1" class="active">1×</button><button data-rate="2">2×</button><button data-rate="5">5×</button></div></div>
-<div id="mission" hidden></div>
-<div id="toast" role="status"></div>
-<div id="spec" hidden><button id="close" aria-label="Close">×</button><div id="traits"></div><button id="dna">Export DNA</button><button id="clone">Clone</button></div>
-<div class="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="reset" title="Reset view">100%</button><button id="plus" aria-label="Zoom in">+</button></div>
-<div class="tools" id="tools"></div>
+<header><img alt="" src="icon.svg" width="38"><strong>PRIMORDIA</strong><small>5.0</small><span></span>
+<a href="classic.html">4.0 sandbox</a><button id="info">Guide</button><button id="research">300 worlds</button></header>
+<main><section>
+<div class="bar"><div><small id="status">Loading Rust engine</small><h1 id="name">Tidal basin</h1></div>
+<div class="bar rates"><button id="play" aria-label="Pause">Ⅱ</button><button id="step" title="Single tick">+1</button><button data-rate="1" class="on">1×</button><button data-rate="8">8×</button><button data-rate="40">40×</button></div></div>
+<div id="water"><canvas id="ocean" width="1440" height="960" aria-label="Simulation grid. Select a location for inspection."></canvas></div>
+<div class="bar legend"><span><i></i> Cell <i></i> Bonded <i></i> Link</span><span id="clock"></span></div>
+<div class="bar controls"><select aria-label="Environmental field" id="field"><option value="-1">Habitat</option><option>Light</option><option>Minerals</option><option>Oxygen</option><option>Waste</option><option>Heat</option><option>Organic carbon</option><option>Signal</option></select>
+<button class="on" data-tool="0">Inspect</button><button data-tool="1">Feed</button><button data-tool="2">Remove</button>
+<button id="save">Checkpoint</button><button id="load" disabled>Restore</button></div>
+<p id="detail" aria-live="polite">Select a cell to inspect its energy, ancestry and local conditions.</p>
 </section>
 <aside>
-<article><div class="row"><small>Population</small><span class="live" id="live"></span></div>
-<div class="row"><b id="total"></b><span id="age"></span></div>
-<canvas width="540" height="130" id="graph" aria-label="Population by lineage over the last 120 seconds"></canvas>
-<div id="species"></div></article>
-<article><div class="row"><small>Interactions</small><span id="backend"></span></div>
-<div id="metrics"></div>
-<details id="lab"><summary>Experiment controls</summary>
-<label><input id="mute" type="checkbox"> Block signal reception</label>
-<label><input id="lock" type="checkbox"> Block proximity transfer</label>
-<label><input id="solo" type="checkbox"> Disable adhesion</label>
-<label><input id="structure" type="checkbox"> Freeze topology</label><label><input id="chemistry" type="checkbox"> Disable chemistry</label><label><input id="plasticity" type="checkbox"> Freeze allocation</label><label><input id="pores" type="checkbox"> Close bond channels</label><label><input id="development" type="checkbox"> Disable developmental feedback</label><p>Changes apply on the next tick. Disabling adhesion breaks existing bonds.</p></details></article>
-<article><small>Environment</small><div id="env"></div></article>
-<article><small>World events</small><div id="events"></div></article>
-</aside>
-</main>
-<dialog id="modal"><form method="dialog"><button aria-label="Close">×</button></form><div id="content"></div></dialog>
-<input type="file" id="upload" accept=".json,.gz" hidden>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js")</script><script type="module" src="app.mjs"></script>
+<article><div class="bar"><small>Population</small><small id="gen"></small></div>
+<div class="bar"><b id="total">—</b><span id="living"></span></div>
+<canvas id="trend" width="580" height="110" aria-label="Recent population samples"></canvas>
+<div id="counts"></div></article>
+<article><small>Collective descent</small><div id="metrics"></div>
+<p id="event"></p><button id="watch">▶ &nbsp; Replay three cycles</button></article>
+<article><small>Start a world</small>
+<form id="new"><input type="number" aria-label="Seed" id="number" min="1" max="4294967295" required value="6047">
+<select aria-label="Condition" id="mask"><option value="0">All mechanisms</option><option value="1">Piercing predation</option><option value="2">Uniform resources</option><option value="4">No network</option><option value="8">Fixed division</option><option value="16">Freeze edits in groups</option><option value="32">No adhesion</option><option value="64">Closed channels</option></select>
+<button class="primary">Start</button></form>
+<p>Starting a world clears the in-memory checkpoint. The original sandbox keeps its own saves.</p></article>
+</aside></main>
+<dialog id="modal"><form method="dialog"><button>Close</button></form><div id="content"></div></dialog>
+<script type="module" src="reef.mjs"></script>
 </body></html>

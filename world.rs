@@ -1,430 +1,1047 @@
 // PRIMORDIA 5 — all dynamics use bounded integers. No observer feedback.
-use std::collections::{BTreeMap,BTreeSet};
-const W:usize=24;
-const H:usize=16;
-const N:usize=W*H;
-const F:usize=7;
-type Tile=[i32;F]; // light, minerals, oxygen, waste, heat, carbon, signal
-fn near(i:usize,d:usize)->usize {
- match d%4 {0=>if i%W+1<W{i+1}else{i},1=>if i+W<N{i+W}else{i},
- 2=>if i%W>0{i-1}else{i},_=>if i>=W{i-W}else{i}}
+use std::collections::{BTreeMap, BTreeSet};
+const W: usize = 24;
+const H: usize = 16;
+const N: usize = W * H;
+const F: usize = 7;
+type Tile = [i32; F]; // light, minerals, oxygen, waste, heat, carbon, signal
+fn near(i: usize, d: usize) -> usize {
+    match d % 4 {
+        0 => {
+            if i % W + 1 < W {
+                i + 1
+            } else {
+                i
+            }
+        }
+        1 => {
+            if i + W < N {
+                i + W
+            } else {
+                i
+            }
+        }
+        2 => {
+            if i % W > 0 {
+                i - 1
+            } else {
+                i
+            }
+        }
+        _ => {
+            if i >= W {
+                i - W
+            } else {
+                i
+            }
+        }
+    }
 }
 #[derive(Clone)]
 struct Dice(u32);
-impl Dice {fn draw(&mut self,n:u32)->i32{
- let mut x=self.0;x^=x<<13;x^=x>>17;x^=x<<5;self.0=x;
- ((x as u64*n as u64)>>32) as i32
-}}
-#[derive(Clone,Copy,Default)]
-struct Link{src:usize,dst:usize,w:i32}
-#[derive(Clone)]
-struct Genome{g:[i32;16],net:Vec<Link>}
-impl Genome{
- fn plain()->Self{Self{g:[0;16],net:vec![]}}
- fn edit(&mut self,r:&mut Dice,mate:Option<&Self>,reg:bool){
- if r.draw(100)<23{
- let k=r.draw(16) as usize;
- self.g[k]=(self.g[k]+r.draw(25)-12).clamp(-64,64);
- }
- if !reg{return}
- if let Some(b)=mate{
- if r.draw(100)<5{
- let k=r.draw(16) as usize;self.g[k..].copy_from_slice(&b.g[k..]);
- self.net.truncate(self.net.len()/2);
- self.net.extend_from_slice(&b.net[b.net.len()/2..]);
- }}
- let n=self.net.len(); let i=r.draw(n as u32) as usize;
- match r.draw(100){
- 0..=3=>self.net.push(Link{src:r.draw(16) as usize,dst:r.draw(4) as usize,w:r.draw(65)-32}),
- 4 if n>0=>self.net.push(self.net[i]),
- 5..=7 if n>0=>{self.net.swap_remove(i);},
- 8..=10 if n>0=>self.net[i].src=r.draw(16) as usize,
- 11..=14 if n>0=>self.net[i].w=(self.net[i].w+r.draw(25)-12).clamp(-64,64),
- _=>()
- }
- }}
-#[derive(Clone)]
-struct Cell{
- id:u32,root:u32,gen:u32,age:i32,e:i32,c:i32,a:i32,
- dna:Genome,mem:[i32;4],b:u8,stress:i32,job:i32,body:u32,
+impl Dice {
+    fn draw(&mut self, n: u32) -> i32 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.0 = x;
+        ((x as u64 * n as u64) >> 32) as i32
+    }
 }
-impl Cell{
- fn new(id:u32,dna:Genome)->Self{
- Self{id,root:id,gen:0,age:0,e:70,c:12,a:0,dna,mem:[0;4],b:0,stress:0,job:0,body:0}
- }
- fn trait_at(&self,k:usize)->i32{(self.dna.g[k]+self.mem[k%4]).clamp(-64,64)}
- fn radius(&self,d:usize)->i32{
- let polarity=if d%2==self.a as usize%2{1}else{-1};
- 32+polarity*self.trait_at(7)/4-self.trait_at(3)/8+self.c/12
- }
- fn regulate(&mut self,t:Tile){
- let mut x=[0;16];x[..4].copy_from_slice(&self.mem);
- for k in 0..7{x[k+4]=t[k]/4-24}
- x[11..].copy_from_slice(&[self.e-60,self.c-18,self.stress,self.b.count_ones() as i32*16,32]);
- let mut y=[0;4];
- for l in &self.dna.net{y[l.dst]+=l.w*x[l.src]}
- for k in 0..4{self.mem[k]=(3*self.mem[k]+(y[k]/32).clamp(-64,64))/4}
- }
-}
-#[derive(Clone,Default)]
-struct Group{age:u32,size:usize,depth:u32,mixed:u32,root:u32,young:u32,shape:usize}
-#[derive(Clone)]
-struct Split{tick:u32,parent:Group,pieces:Vec<(u32,usize)>}
-#[derive(Clone,Default)]
-struct Observer{
- prev:BTreeMap<u32,Group>,pending:Vec<Split>,serial:u32,peak:usize,oldest:u32,
- splits:u32,paired:u32,depth:u32,singles:u32,mixed:u32,similar:u32,
- bonded:u64,exposure:u64,conflict:u64,transfers:u64,merges:u32,
- best:Option<(Genome,u32,u32)>,events:Vec<[u32;6]>
+#[derive(Clone, Copy, Default)]
+struct Link {
+    src: usize,
+    dst: usize,
+    w: i32,
 }
 #[derive(Clone)]
-struct World{
- tick:u32,seed:u32,mask:u32,r:Dice,env:Dice,grid:Vec<Tile>,cells:Vec<Option<Cell>>,
- uid:u32,births:u32,kills:u32,generation:u32,alive:usize,obs:Observer,
+struct Genome {
+    g: [i32; 16],
+    net: Vec<Link>,
 }
-const SHIELD:u32=1;
-const SPATIAL:u32=2;
-const REG:u32=4;
-const LIFE:u32=8;
-const CONFLICT:u32=16;
-const SOLO:u32=32;
-const CLOSED:u32=64;
-impl World{
- fn new(seed:u32,mask:u32,genome:Genome)->Self{
- let mut w=World{tick:0,seed,mask,r:Dice(seed.max(1)),env:Dice((seed^0xe23a41).max(1)),grid:vec![[140,100,150,0,100,40,0];N],cells:vec![None;N],uid:0,births:0,kills:0,generation:0,alive:36,obs:Observer::default()};
- while w.uid<36{let i=w.r.draw(N as u32) as usize;
- if w.cells[i].is_none(){w.uid+=1;w.cells[i]=Some(Cell::new(w.uid,genome.clone()))}}
- w
- }
- fn fields(&mut self){
- let old=self.grid.clone();
- let season=((self.tick%400) as i32-200).abs();
- for i in 0..N{
- let mut t=old[i];
- for k in 0..F{
- let mut delta=0;
- for d in 0..4{delta+=old[near(i,d)][k]-old[i][k]}
- t[k]+=delta/8;
- }
- let (x,y)=((i%W) as i32,(i/W) as i32);
- let shade=self.cells[i].is_some() as i32;
- let goals=[(226-10*y+season/3-55*shade).max(0),0,205-6*y,0,40+6*x+season/4,0,0];
- for k in [0,2,4]{t[k]+=(goals[k]-t[k])/4}
- t[1]+=if (x<5&&y>9)||(x>17&&y<6){9}else{(season>92) as i32};
- t[3]-=(t[3]+23)/24;
- t[5]-=(t[5]+63)/64;
- t[6]-=(t[6]+9)/10;
- if self.mask&SPATIAL!=0{t[..6].copy_from_slice(&[145,85,155,8,105,24])}
- self.grid[i]=t.map(|x|x.clamp(0,255));
- }
- }
- fn lose(&mut self,i:usize){
- if let Some(c)=self.cells[i].take(){
- self.grid[i][5]+=c.c+18;
- for d in 0..4{if let Some(p)=&mut self.cells[near(i,d)]{p.b&=!(1<<(d^2))}}
- }}
- fn graze(&mut self,axis:usize,line:usize){
- let mut i=match axis{0=>line*W,1=>line,2=>line*W+W-1,_=>(H-1)*W+line};
- loop{
- if self.cells[i].is_some(){
- self.lose(i);self.kills+=1;
- if self.mask&SHIELD==0{break}
- }
- let j=near(i,axis);if j==i{break}i=j;
- }}
- fn links(&mut self){
- let mut net=[(0,0);N];
- for i in 0..N{
- if self.cells[i].is_none(){continue}
- for d in 0..2{
- let j=near(i,d);if i==j{continue}
- let (l,r)=self.cells.split_at_mut(j);
- let (Some(a),Some(b))=(&mut l[i],&mut r[0])else{continue};
- let linked=a.b&(1<<d)!=0;
- let affinity=a.trait_at(0).min(b.trait_at(0))-(a.dna.g[1]-b.dna.g[1]).abs()/4;
- let elastic=32+(a.trait_at(2)+b.trait_at(2))/4;
- let tension=(a.radius(d)+b.radius(d)-64).abs()+(a.stress-b.stress).abs()+(a.trait_at(3)-b.trait_at(3)).abs()/3;
- let limit=affinity+elastic+(a.trait_at(4)+b.trait_at(4))/4;
- let active=self.mask&SOLO==0&&if linked{limit>tension&&affinity>=-4}else{affinity>0&&self.r.draw(32)<affinity};
- if !active{a.b&=!(1<<d);b.b&=!(1<<(d+2));continue}
- a.b|=1<<d;b.b|=1<<(d+2);
- let pore=if self.mask&CLOSED==0{a.trait_at(5).min(b.trait_at(5)).max(0)}else{0};
- let energy=((a.e-b.e)*pore/640).clamp(-b.e/5,a.e/5);
- let carbon=((a.c-b.c)*pore/640).clamp(-b.c/5,a.c/5);
- net[i].0-=energy;net[j].0+=energy;net[i].1-=carbon;net[j].1+=carbon;
- self.obs.transfers+=(energy.abs()+carbon.abs()) as u64;
- if a.root!=b.root{self.obs.conflict+=1}
- }}
- for (i,c) in self.cells.iter_mut().enumerate(){if let Some(c)=c{c.e+=net[i].0;c.c+=net[i].1}}
- }
- fn components(&self)->Vec<Vec<usize>>{
- let mut seen=[false;N];let mut out=vec![];
- for i in 0..N{if seen[i]||self.cells[i].is_none(){continue}
- let mut v=vec![i];seen[i]=true;let mut k=0;
- while k<v.len(){let j=v[k];k+=1;let b=self.cells[j].as_ref().unwrap().b;
- for d in 0..4{if b&(1<<d)!=0{let z=near(j,d);if !seen[z]{seen[z]=true;v.push(z)}}}}
- out.push(v)}
- out
- }
- fn motion(&mut self){
- let flow=(self.tick/70%4) as usize;
- let storm=self.tick%233<12;
- for group in self.components(){
- let mut force=[0i32;4];let mut drag=0;
- for &i in &group{
- let c=self.cells[i].as_ref().unwrap();
- force[c.a as usize]+=c.trait_at(6).max(0);
- force[flow]+=if storm{22}else{2};
- drag+=6+c.b.count_ones() as i32*2+c.radius(flow+1)/4;
- }
- let d=(0..4).max_by_key(|&d|force[d]-force[d^2]).unwrap();
- if self.r.draw(drag as u32)>=force[d]-force[d^2]{continue}
- let blocked=group.iter().any(|&i|{let j=near(i,d);i==j||self.cells[j].is_some()&&!group.contains(&j)});
- if blocked{
- for i in group{let c=self.cells[i].as_mut().unwrap();c.stress=(c.stress+8+if storm{28}else{0}).min(90)}
- }else{
- let moving:Vec<_>=group.into_iter().map(|i|(near(i,d),self.cells[i].take())).collect();
- for (i,c) in moving{self.cells[i]=c}
- }
- }}
- fn step(&mut self){
- if self.alive==0{return}
- self.tick+=1;self.fields();
- let axis=self.env.draw(4) as usize;
- let line=self.env.draw(if axis%2==0{H}else{W} as u32) as usize;
- if self.env.draw(10)<3{self.graze(axis,line)}
- self.links();self.motion();
- let offset=self.r.draw(N as u32) as usize;
- let mut births=vec![];
- for k in 0..N{
- let i=(offset+k)%N;
- let Some(c)=&mut self.cells[i]else{continue};
- let t=&mut self.grid[i];
- c.age+=1;c.regulate(*t);
- let fixed=(5+c.trait_at(8)/10).clamp(0,10);
- let gather=(3+c.trait_at(9)/10).clamp(0,9);
- let burn=(5+c.trait_at(10)/10).clamp(0,10);
- let photo=(t[0]*fixed/128).min(t[1]/3);
- let organic=gather.min(t[5]/2);
- t[1]-=3*photo;t[5]-=organic*2;
- c.c=(c.c+photo+organic).min(100);
- let respiration=burn.min(c.c).min(t[2]/3);
- c.c-=respiration;t[2]-=respiration*3;t[3]+=respiration*2;
- c.job=photo+organic-respiration;
- let release=c.trait_at(11).max(0);
- t[6]+=release;
- let upkeep=2+(fixed+gather+burn)/9+c.b.count_ones() as i32/2+release/12+
- c.trait_at(6).max(0)/12+(c.dna.net.len() as i32+1)/2+
- (t[4]-112-c.trait_at(12)).abs()/38+t[3]/48;
- c.e=(c.e+respiration*3-upkeep).min(190);
- c.stress=(c.stress*2/3+c.b.count_ones() as i32+(c.trait_at(3).abs()/8)).min(90);
- if self.r.draw(12)==0{c.a=self.r.draw(4)}
- if c.e<=0||c.age>65{self.lose(i);continue}
- let life=self.mask&LIFE==0;
- let threshold=if life{105+c.trait_at(13)/2}else{105};
- if c.e>=threshold{
- let dir=if life&&self.r.draw(64)<c.trait_at(14).abs(){(c.a+if c.trait_at(14)<0{2}else{0})%4}else{self.r.draw(4)};
- births.push((i,dir as usize))
- }}
- for (i,d) in births{
- let j=near(i,d);if self.cells[j].is_some(){continue}
- let mut mate=None;
- if self.mask&CONFLICT==0{
- let p=self.cells[i].as_ref().unwrap();
- for q in 0..4{if p.b&(1<<q)!=0{mate=self.cells[near(i,q)].as_ref().map(|x|x.dna.clone());break}}
- }
- let p=self.cells[i].as_mut().unwrap();let mut dna=p.dna.clone();
- if self.mask&CONFLICT==0||p.b==0{dna.edit(&mut self.r,mate.as_ref(),self.mask&REG==0)}
- self.uid+=1;self.births+=1;
- let mut c=Cell::new(self.uid,dna);
- c.root=p.root;c.gen=p.gen+1;c.a=d as i32;
- self.generation=self.generation.max(c.gen);
- let asym=if self.mask&LIFE==0{p.trait_at(15)}else{0};
- c.e=45+asym/4;p.e-=c.e+6;
- c.c=p.c/2;p.c-=c.c;
- c.mem=p.mem.map(|v|(v*3/4+asym/4).clamp(-64,64));
- p.mem=p.mem.map(|v|v*3/4-asym/4);
- if self.mask&SOLO==0&&p.trait_at(0).min(c.trait_at(0))>0{
- p.b|=1<<d;c.b=1<<(d^2);
- }
- self.cells[j]=Some(c);
- }
- self.observe();
- }
- fn observe(&mut self){
- let groups=self.components();
- let o=&mut self.obs;
- let mut parts:BTreeMap<u32,Vec<usize>>=BTreeMap::new();
- let mut origins=vec![];
- let mut tainted=BTreeSet::new();
- self.alive=0;
- for (k,v) in groups.iter().enumerate(){
- self.alive+=v.len();
- let mut ids=BTreeSet::new();
- for &i in v{let c=self.cells[i].as_ref().unwrap();if c.body!=0{ids.insert(c.body);}}
- if ids.len()>1{tainted.extend(ids.iter().copied());o.merges+=1}
- let id=if ids.len()==1{*ids.first().unwrap()}else{0};
- if id>0{parts.entry(id).or_default().push(k)}
- origins.push(id);
- }
- let mut now=BTreeMap::new();let mut labels=vec![];
- o.exposure+=self.alive as u64;
- for (k,v) in groups.iter().enumerate(){
- let old=origins[k];
- let keep=old!=0&&!tainted.contains(&old)&&parts[&old].len()==1;
- let id=if keep{old}else{o.serial+=1;o.serial};
- labels.push(id);
- let mut b=if keep{o.prev[&id].clone()}else{Group::default()};
- if b.size==1&&v.len()>1{b.age=0}
- b.age+=1;b.size=v.len();b.shape=0;
- let mut low=100;let mut high=-100;
- b.root=self.cells[v[0]].as_ref().unwrap().root;
- for &i in v{
- let c=self.cells[i].as_mut().unwrap();
- if c.root!=b.root{b.root=0}
- if c.age==0&&keep{b.young+=1}
- c.body=id;low=low.min(c.job);high=high.max(c.job);b.shape+=c.b.count_ones() as usize;
- }
- if v.len()>1{
- o.bonded+=v.len() as u64;o.peak=o.peak.max(v.len());o.oldest=o.oldest.max(b.age);
- b.mixed=if high-low>=3{b.mixed+1}else{0};o.mixed=o.mixed.max(b.mixed);
- }
- now.insert(id,b);
- }
- for (id,v) in parts{
- let parent=&o.prev[&id];
- if v.len()<2||tainted.contains(&id)||parent.age<5||parent.root==0{continue}
- o.splits+=1;
- let pieces=v.iter().map(|&k|(labels[k],groups[k].len())).collect();
- o.pending.push(Split{tick:self.tick,parent:parent.clone(),pieces});
- }
- let mut pending=vec![];
- for f in std::mem::take(&mut o.pending){
- let mut grown=vec![];let mut alive=0;
- for &(id,n) in &f.pieces{
- if let Some(b)=now.get(&id){
- alive+=1;
- if b.age>=5&&b.size>n&&b.young>0{grown.push((id,n))}
- }}
- if grown.len()<2{if alive>=2&&self.tick-f.tick<65{pending.push(f)}continue}
- o.paired+=1;let depth=f.parent.depth+1;
- for &(id,n) in &grown{
- let b=now.get_mut(&id).unwrap();b.depth=depth;
- if n==1{o.singles+=1}
- if b.size.abs_diff(f.parent.size)<=1&&b.shape.abs_diff(f.parent.shape)<=2{o.similar+=1}
- }
- let id=grown[0].0;
- if depth>o.depth{
- o.depth=depth;
- let donor=self.cells.iter().flatten().find(|c|c.body==id).unwrap();
- o.best=Some((donor.dna.clone(),self.tick,donor.root));
- }
- o.events.push([f.tick,self.tick,f.parent.root,depth,id,grown[1].0]);
- }
- o.pending=pending;o.prev=now;
- }
+impl Genome {
+    fn plain() -> Self {
+        Self {
+            g: [0; 16],
+            net: vec![],
+        }
+    }
+    fn edit(&mut self, r: &mut Dice, mate: Option<&Self>, reg: bool) {
+        if r.draw(100) < 23 {
+            let k = r.draw(16) as usize;
+            self.g[k] = (self.g[k] + r.draw(25) - 12).clamp(-64, 64);
+        }
+        if !reg {
+            return;
+        }
+        if let Some(b) = mate {
+            if r.draw(100) < 5 {
+                let k = r.draw(16) as usize;
+                self.g[k..].copy_from_slice(&b.g[k..]);
+                self.net.truncate(self.net.len() / 2);
+                self.net.extend_from_slice(&b.net[b.net.len() / 2..]);
+            }
+        }
+        let n = self.net.len();
+        let i = r.draw(n as u32) as usize;
+        match r.draw(100) {
+            0..=3 => self.net.push(Link {
+                src: r.draw(16) as usize,
+                dst: r.draw(4) as usize,
+                w: r.draw(65) - 32,
+            }),
+            4 if n > 0 => self.net.push(self.net[i]),
+            5..=7 if n > 0 => {
+                self.net.swap_remove(i);
+            }
+            8..=10 if n > 0 => self.net[i].src = r.draw(16) as usize,
+            11..=14 if n > 0 => self.net[i].w = (self.net[i].w + r.draw(25) - 12).clamp(-64, 64),
+            _ => (),
+        }
+    }
 }
-fn panel(p:usize)->(u32,u32,u32){
- // mask, target generation, deterministic seed offset
- match p{
- 0=>(SHIELD,1000,5000),1=>(SPATIAL,1000,5000),2=>(REG,1000,5000),
- 3=>(LIFE,1000,5000),4=>(CONFLICT,1000,5000),5=>(0,1000,5000),
- 6=>(0,1000,6000),_=>(0,10000,7000)}
+#[derive(Clone)]
+struct Cell {
+    id: u32,
+    root: u32,
+    gen: u32,
+    age: i32,
+    e: i32,
+    c: i32,
+    a: i32,
+    dna: Genome,
+    mem: [i32; 4],
+    b: u8,
+    stress: i32,
+    job: i32,
+    body: u32,
 }
-fn advance(w:&mut World,target:u32){
- while w.alive>0&&w.generation<target&&w.tick<target*70{w.step()}
+impl Cell {
+    fn new(id: u32, dna: Genome) -> Self {
+        Self {
+            id,
+            root: id,
+            gen: 0,
+            age: 0,
+            e: 70,
+            c: 12,
+            a: 0,
+            dna,
+            mem: [0; 4],
+            b: 0,
+            stress: 0,
+            job: 0,
+            body: 0,
+        }
+    }
+    fn trait_at(&self, k: usize) -> i32 {
+        (self.dna.g[k] + self.mem[k % 4]).clamp(-64, 64)
+    }
+    fn radius(&self, d: usize) -> i32 {
+        let polarity = if d % 2 == self.a as usize % 2 { 1 } else { -1 };
+        32 + polarity * self.trait_at(7) / 4 - self.trait_at(3) / 8 + self.c / 12
+    }
+    fn regulate(&mut self, t: Tile) {
+        let mut x = [0; 16];
+        x[..4].copy_from_slice(&self.mem);
+        for k in 0..7 {
+            x[k + 4] = t[k] / 4 - 24
+        }
+        x[11..].copy_from_slice(&[
+            self.e - 60,
+            self.c - 18,
+            self.stress,
+            self.b.count_ones() as i32 * 16,
+            32,
+        ]);
+        let mut y = [0; 4];
+        for l in &self.dna.net {
+            y[l.dst] += l.w * x[l.src]
+        }
+        for k in 0..4 {
+            self.mem[k] = (3 * self.mem[k] + (y[k] / 32).clamp(-64, 64)) / 4
+        }
+    }
 }
-fn digest(w:&World)->u32{
- let mut h=2166136261u32;
- let mut add=|v:u32|{h=(h^v).wrapping_mul(16777619)};
- for a in [w.tick,w.uid,w.kills,w.generation,w.r.0,w.env.0,w.obs.depth,w.obs.paired]{add(a)}
- for (i,t) in w.grid.iter().enumerate(){
- for &x in t{add(x as u32)}
- if let Some(c)=&w.cells[i]{
- for v in [c.id,c.root,c.gen,c.body,c.b as u32,c.age as u32,c.e as u32,c.c as u32,c.a as u32,c.stress as u32]{add(v)}
- for v in c.dna.g.iter().chain(&c.mem){add(*v as u32)}
- for l in &c.dna.net{add(l.src as u32);add(l.dst as u32);add(l.w as u32)}
- }}
- h
+#[derive(Clone, Default)]
+struct Group {
+    age: u32,
+    size: usize,
+    depth: u32,
+    mixed: u32,
+    root: u32,
+    young: u32,
+    shape: usize,
 }
-fn trial(seed:u32,mask:u32,dna:Genome)->[u32;3]{
- let mut w=World::new(seed,mask,dna);
- for _ in 0..300{w.step()}
- [w.births,w.obs.paired,w.alive as u32]
+#[derive(Clone)]
+struct Split {
+    tick: u32,
+    parent: Group,
+    pieces: Vec<(u32, usize)>,
 }
-fn campaign(p:usize,k:u32){
- let (mask,target,base)=panel(p);let seed=base+k;
- let mut w=World::new(seed,mask,Genome::plain());advance(&mut w,target);
- let o=&w.obs;
- let mut row=vec![p as u64,seed as u64,mask as u64,target as u64,w.tick as u64,w.generation as u64,w.alive as u64,w.births as u64,w.kills as u64,o.peak as u64,o.oldest as u64,o.splits as u64,o.paired as u64,o.depth as u64,o.singles as u64,o.similar as u64,o.mixed as u64,o.bonded,o.exposure,o.transfers,o.conflict,o.merges as u64,digest(&w) as u64];
- let mut assays=[0u64;12];
- if let Some((g,t,r))=&o.best{
- row.extend([*t as u64,*r as u64,g.net.len() as u64]);
- for j in 0..3{
- let s=900000+seed*3+j;
- for (a,(m,x)) in [(mask,Genome::plain()),(mask,g.clone()),(mask|SOLO,g.clone()),(mask|CLOSED,g.clone())].into_iter().enumerate(){
- let v=trial(s,m,x);for i in 0..3{assays[a*3+i]+=v[i] as u64}
- }
- }
- }else{row.extend([0,0,0])}
- row.extend(assays);
- println!("DATA{}",row.iter().map(|x|x.to_string()).collect::<Vec<_>>().join(","));
+#[derive(Clone, Default)]
+struct Observer {
+    prev: BTreeMap<u32, Group>,
+    pending: Vec<Split>,
+    serial: u32,
+    peak: usize,
+    oldest: u32,
+    splits: u32,
+    paired: u32,
+    depth: u32,
+    singles: u32,
+    mixed: u32,
+    similar: u32,
+    bonded: u64,
+    exposure: u64,
+    conflict: u64,
+    transfers: u64,
+    merges: u32,
+    best: Option<(Genome, u32, u32)>,
+    events: Vec<[u32; 6]>,
 }
-#[cfg(not(target_arch="wasm32"))]
-fn main(){
- let args:Vec<_>=std::env::args().collect();
- if args[1]=="check"{let mut w=World::new(5021,0,Genome::plain());for _ in 0..1500{w.step()}println!("{}",digest(&w));return}
- let p=args[1].parse().unwrap();
- for k in args[2].parse::<u32>().unwrap()..=args[3].parse().unwrap(){campaign(p,k)}
+#[derive(Clone)]
+struct World {
+    tick: u32,
+    seed: u32,
+    mask: u32,
+    r: Dice,
+    env: Dice,
+    grid: Vec<Tile>,
+    cells: Vec<Option<Cell>>,
+    uid: u32,
+    births: u32,
+    kills: u32,
+    generation: u32,
+    alive: usize,
+    obs: Observer,
 }
-#[cfg(target_arch="wasm32")]
-mod browser{
- use super::*;
- use std::cell::RefCell;
- thread_local!{
- static SEA:RefCell<World>=RefCell::new(World::new(1,0,Genome::plain()));
- static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;32+N*24]);
- static SAVE:RefCell<Option<World>>=RefCell::new(None);
- }
- #[no_mangle]pub extern "C" fn init(seed:u32,mask:u32){SEA.with(|s|*s.borrow_mut()=World::new(seed,mask,Genome::plain()));SAVE.with(|s|*s.borrow_mut()=None)}
- #[no_mangle]pub extern "C" fn run(n:u32){SEA.with(|s|{let mut w=s.borrow_mut();for _ in 0..n{w.step()}})}
- #[no_mangle]pub extern "C" fn fingerprint()->u32{SEA.with(|s|digest(&s.borrow()))}
- #[no_mangle]pub extern "C" fn save(){SEA.with(|s|SAVE.with(|v|*v.borrow_mut()=Some(s.borrow().clone())))}
- #[no_mangle]pub extern "C" fn restore(){SAVE.with(|v|if let Some(w)=&*v.borrow(){SEA.with(|s|*s.borrow_mut()=w.clone())})}
- #[no_mangle]pub extern "C" fn intervene(i:usize,k:u32){
- if i>=N{return}
- SEA.with(|s|{let mut w=s.borrow_mut();
- if k==1{w.grid[i][1]=255;w.grid[i][5]=255}
- if k==2{w.lose(i);w.obs.pending.clear();w.obs.prev.clear();for c in w.cells.iter_mut().flatten(){c.body=0}w.alive=w.cells.iter().flatten().count()}
- })}
- #[no_mangle]pub extern "C" fn view()->*const i32{
- SEA.with(|s|VIEW.with(|v|{
- let w=s.borrow();let o=&w.obs;let mut data=v.borrow_mut();data.fill(0);
- let vals=[w.tick,w.alive as u32,w.generation,w.births,w.kills,o.peak as u32,o.paired,o.depth,o.singles,o.mixed,o.transfers as u32,o.merges,o.splits,o.oldest,o.similar,w.seed,w.mask,o.prev.values().filter(|x|x.size>1).count() as u32,o.prev.values().map(|x|x.size).max().unwrap_or(0) as u32];
- for (i,x) in vals.iter().enumerate(){data[i]=*x as i32}
- if let Some(e)=o.events.last(){for (i,x) in e.iter().enumerate(){data[20+i]=*x as i32}}
- for i in 0..N{
- let p=32+24*i;data[p..p+7].copy_from_slice(&w.grid[i]);
- if let Some(c)=&w.cells[i]{
- let b=o.prev.get(&c.body);
- data[p+7..p+24].copy_from_slice(&[c.id as i32,c.root as i32,c.gen as i32,c.e,c.c,c.b as i32,c.job,c.radius(0),c.radius(1),c.body as i32,c.stress,c.dna.net.len() as i32,c.age,c.mem[0],b.map_or(1,|b|b.size as i32),b.map_or(0,|b|b.depth as i32),c.trait_at(0)]);
- }}
- data.as_ptr()
- }))
- }
+const SHIELD: u32 = 1;
+const SPATIAL: u32 = 2;
+const REG: u32 = 4;
+const LIFE: u32 = 8;
+const CONFLICT: u32 = 16;
+const SOLO: u32 = 32;
+const CLOSED: u32 = 64;
+impl World {
+    fn new(seed: u32, mask: u32, genome: Genome) -> Self {
+        let mut w = World {
+            tick: 0,
+            seed,
+            mask,
+            r: Dice(seed.max(1)),
+            env: Dice((seed ^ 0xe23a41).max(1)),
+            grid: vec![[140, 100, 150, 0, 100, 40, 0]; N],
+            cells: vec![None; N],
+            uid: 0,
+            births: 0,
+            kills: 0,
+            generation: 0,
+            alive: 36,
+            obs: Observer::default(),
+        };
+        while w.uid < 36 {
+            let i = w.r.draw(N as u32) as usize;
+            if w.cells[i].is_none() {
+                w.uid += 1;
+                w.cells[i] = Some(Cell::new(w.uid, genome.clone()))
+            }
+        }
+        w
+    }
+    fn fields(&mut self) {
+        let old = self.grid.clone();
+        let season = ((self.tick % 400) as i32 - 200).abs();
+        for i in 0..N {
+            let mut t = old[i];
+            for k in 0..F {
+                let mut delta = 0;
+                for d in 0..4 {
+                    delta += old[near(i, d)][k] - old[i][k]
+                }
+                t[k] += delta / 8;
+            }
+            let (x, y) = ((i % W) as i32, (i / W) as i32);
+            let shade = self.cells[i].is_some() as i32;
+            let goals = [
+                (226 - 10 * y + season / 3 - 55 * shade).max(0),
+                0,
+                205 - 6 * y,
+                0,
+                40 + 6 * x + season / 4,
+                0,
+                0,
+            ];
+            for k in [0, 2, 4] {
+                t[k] += (goals[k] - t[k]) / 4
+            }
+            t[1] += if (x < 5 && y > 9) || (x > 17 && y < 6) {
+                9
+            } else {
+                (season > 92) as i32
+            };
+            t[3] -= (t[3] + 23) / 24;
+            t[5] -= (t[5] + 63) / 64;
+            t[6] -= (t[6] + 9) / 10;
+            if self.mask & SPATIAL != 0 {
+                t[..6].copy_from_slice(&[145, 85, 155, 8, 105, 24])
+            }
+            self.grid[i] = t.map(|x| x.clamp(0, 255));
+        }
+    }
+    fn lose(&mut self, i: usize) {
+        if let Some(c) = self.cells[i].take() {
+            self.grid[i][5] += c.c + 18;
+            for d in 0..4 {
+                if let Some(p) = &mut self.cells[near(i, d)] {
+                    p.b &= !(1 << (d ^ 2))
+                }
+            }
+        }
+    }
+    fn graze(&mut self, axis: usize, line: usize) {
+        let mut i = match axis {
+            0 => line * W,
+            1 => line,
+            2 => line * W + W - 1,
+            _ => (H - 1) * W + line,
+        };
+        loop {
+            if self.cells[i].is_some() {
+                self.lose(i);
+                self.kills += 1;
+                if self.mask & SHIELD == 0 {
+                    break;
+                }
+            }
+            let j = near(i, axis);
+            if j == i {
+                break;
+            }
+            i = j;
+        }
+    }
+    fn links(&mut self) {
+        let mut net = [(0, 0); N];
+        for i in 0..N {
+            if self.cells[i].is_none() {
+                continue;
+            }
+            for d in 0..2 {
+                let j = near(i, d);
+                if i == j {
+                    continue;
+                }
+                let (l, r) = self.cells.split_at_mut(j);
+                let (Some(a), Some(b)) = (&mut l[i], &mut r[0]) else {
+                    continue;
+                };
+                let linked = a.b & (1 << d) != 0;
+                let affinity =
+                    a.trait_at(0).min(b.trait_at(0)) - (a.dna.g[1] - b.dna.g[1]).abs() / 4;
+                let elastic = 32 + (a.trait_at(2) + b.trait_at(2)) / 4;
+                let tension = (a.radius(d) + b.radius(d) - 64).abs()
+                    + (a.stress - b.stress).abs()
+                    + (a.trait_at(3) - b.trait_at(3)).abs() / 3;
+                let limit = affinity + elastic + (a.trait_at(4) + b.trait_at(4)) / 4;
+                let active = self.mask & SOLO == 0
+                    && if linked {
+                        limit > tension && affinity >= -4
+                    } else {
+                        affinity > 0 && self.r.draw(32) < affinity
+                    };
+                if !active {
+                    a.b &= !(1 << d);
+                    b.b &= !(1 << (d + 2));
+                    continue;
+                }
+                a.b |= 1 << d;
+                b.b |= 1 << (d + 2);
+                let pore = if self.mask & CLOSED == 0 {
+                    a.trait_at(5).min(b.trait_at(5)).max(0)
+                } else {
+                    0
+                };
+                let energy = ((a.e - b.e) * pore / 640).clamp(-b.e / 5, a.e / 5);
+                let carbon = ((a.c - b.c) * pore / 640).clamp(-b.c / 5, a.c / 5);
+                net[i].0 -= energy;
+                net[j].0 += energy;
+                net[i].1 -= carbon;
+                net[j].1 += carbon;
+                self.obs.transfers += (energy.abs() + carbon.abs()) as u64;
+                if a.root != b.root {
+                    self.obs.conflict += 1
+                }
+            }
+        }
+        for (i, c) in self.cells.iter_mut().enumerate() {
+            if let Some(c) = c {
+                c.e += net[i].0;
+                c.c += net[i].1
+            }
+        }
+    }
+    fn components(&self) -> Vec<Vec<usize>> {
+        let mut seen = [false; N];
+        let mut out = vec![];
+        for i in 0..N {
+            if seen[i] || self.cells[i].is_none() {
+                continue;
+            }
+            let mut v = vec![i];
+            seen[i] = true;
+            let mut k = 0;
+            while k < v.len() {
+                let j = v[k];
+                k += 1;
+                let b = self.cells[j].as_ref().unwrap().b;
+                for d in 0..4 {
+                    if b & (1 << d) != 0 {
+                        let z = near(j, d);
+                        if !seen[z] {
+                            seen[z] = true;
+                            v.push(z)
+                        }
+                    }
+                }
+            }
+            out.push(v)
+        }
+        out
+    }
+    fn motion(&mut self) {
+        let flow = (self.tick / 70 % 4) as usize;
+        let storm = self.tick % 233 < 12;
+        for group in self.components() {
+            let mut force = [0i32; 4];
+            let mut drag = 0;
+            for &i in &group {
+                let c = self.cells[i].as_ref().unwrap();
+                force[c.a as usize] += c.trait_at(6).max(0);
+                force[flow] += if storm { 22 } else { 2 };
+                drag += 6 + c.b.count_ones() as i32 * 2 + c.radius(flow + 1) / 4;
+            }
+            let d = (0..4).max_by_key(|&d| force[d] - force[d ^ 2]).unwrap();
+            if self.r.draw(drag as u32) >= force[d] - force[d ^ 2] {
+                continue;
+            }
+            let blocked = group.iter().any(|&i| {
+                let j = near(i, d);
+                i == j || self.cells[j].is_some() && !group.contains(&j)
+            });
+            if blocked {
+                for i in group {
+                    let c = self.cells[i].as_mut().unwrap();
+                    c.stress = (c.stress + 8 + if storm { 28 } else { 0 }).min(90)
+                }
+            } else {
+                let moving: Vec<_> = group
+                    .into_iter()
+                    .map(|i| (near(i, d), self.cells[i].take()))
+                    .collect();
+                for (i, c) in moving {
+                    self.cells[i] = c
+                }
+            }
+        }
+    }
+    fn step(&mut self) {
+        if self.alive == 0 {
+            return;
+        }
+        self.tick += 1;
+        self.fields();
+        let axis = self.env.draw(4) as usize;
+        let line = self.env.draw(if axis % 2 == 0 { H } else { W } as u32) as usize;
+        if self.env.draw(10) < 3 {
+            self.graze(axis, line)
+        }
+        self.links();
+        self.motion();
+        let offset = self.r.draw(N as u32) as usize;
+        let mut births = vec![];
+        for k in 0..N {
+            let i = (offset + k) % N;
+            let Some(c) = &mut self.cells[i] else {
+                continue;
+            };
+            let t = &mut self.grid[i];
+            c.age += 1;
+            c.regulate(*t);
+            let fixed = (5 + c.trait_at(8) / 10).clamp(0, 10);
+            let gather = (3 + c.trait_at(9) / 10).clamp(0, 9);
+            let burn = (5 + c.trait_at(10) / 10).clamp(0, 10);
+            let photo = (t[0] * fixed / 128).min(t[1] / 3);
+            let organic = gather.min(t[5] / 2);
+            t[1] -= 3 * photo;
+            t[5] -= organic * 2;
+            c.c = (c.c + photo + organic).min(100);
+            let respiration = burn.min(c.c).min(t[2] / 3);
+            c.c -= respiration;
+            t[2] -= respiration * 3;
+            t[3] += respiration * 2;
+            c.job = photo + organic - respiration;
+            let release = c.trait_at(11).max(0);
+            t[6] += release;
+            let upkeep = 2
+                + (fixed + gather + burn) / 9
+                + c.b.count_ones() as i32 / 2
+                + release / 12
+                + c.trait_at(6).max(0) / 12
+                + (c.dna.net.len() as i32 + 1) / 2
+                + (t[4] - 112 - c.trait_at(12)).abs() / 38
+                + t[3] / 48;
+            c.e = (c.e + respiration * 3 - upkeep).min(190);
+            c.stress =
+                (c.stress * 2 / 3 + c.b.count_ones() as i32 + (c.trait_at(3).abs() / 8)).min(90);
+            if self.r.draw(12) == 0 {
+                c.a = self.r.draw(4)
+            }
+            if c.e <= 0 || c.age > 65 {
+                self.lose(i);
+                continue;
+            }
+            let life = self.mask & LIFE == 0;
+            let threshold = if life { 105 + c.trait_at(13) / 2 } else { 105 };
+            if c.e >= threshold {
+                let dir = if life && self.r.draw(64) < c.trait_at(14).abs() {
+                    (c.a + if c.trait_at(14) < 0 { 2 } else { 0 }) % 4
+                } else {
+                    self.r.draw(4)
+                };
+                births.push((i, dir as usize))
+            }
+        }
+        for (i, d) in births {
+            let j = near(i, d);
+            if self.cells[j].is_some() {
+                continue;
+            }
+            let mut mate = None;
+            if self.mask & CONFLICT == 0 {
+                let p = self.cells[i].as_ref().unwrap();
+                for q in 0..4 {
+                    if p.b & (1 << q) != 0 {
+                        mate = self.cells[near(i, q)].as_ref().map(|x| x.dna.clone());
+                        break;
+                    }
+                }
+            }
+            let p = self.cells[i].as_mut().unwrap();
+            let mut dna = p.dna.clone();
+            if self.mask & CONFLICT == 0 || p.b == 0 {
+                dna.edit(&mut self.r, mate.as_ref(), self.mask & REG == 0)
+            }
+            self.uid += 1;
+            self.births += 1;
+            let mut c = Cell::new(self.uid, dna);
+            c.root = p.root;
+            c.gen = p.gen + 1;
+            c.a = d as i32;
+            self.generation = self.generation.max(c.gen);
+            let asym = if self.mask & LIFE == 0 {
+                p.trait_at(15)
+            } else {
+                0
+            };
+            c.e = 45 + asym / 4;
+            p.e -= c.e + 6;
+            c.c = p.c / 2;
+            p.c -= c.c;
+            c.mem = p.mem.map(|v| (v * 3 / 4 + asym / 4).clamp(-64, 64));
+            p.mem = p.mem.map(|v| v * 3 / 4 - asym / 4);
+            if self.mask & SOLO == 0 && p.trait_at(0).min(c.trait_at(0)) > 0 {
+                p.b |= 1 << d;
+                c.b = 1 << (d ^ 2);
+            }
+            self.cells[j] = Some(c);
+        }
+        self.observe();
+    }
+    fn observe(&mut self) {
+        let groups = self.components();
+        let o = &mut self.obs;
+        let mut parts: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+        let mut origins = vec![];
+        let mut tainted = BTreeSet::new();
+        self.alive = 0;
+        for (k, v) in groups.iter().enumerate() {
+            self.alive += v.len();
+            let mut ids = BTreeSet::new();
+            for &i in v {
+                let c = self.cells[i].as_ref().unwrap();
+                if c.body != 0 {
+                    ids.insert(c.body);
+                }
+            }
+            if ids.len() > 1 {
+                tainted.extend(ids.iter().copied());
+                o.merges += 1
+            }
+            let id = if ids.len() == 1 {
+                *ids.first().unwrap()
+            } else {
+                0
+            };
+            if id > 0 {
+                parts.entry(id).or_default().push(k)
+            }
+            origins.push(id);
+        }
+        let mut now = BTreeMap::new();
+        let mut labels = vec![];
+        o.exposure += self.alive as u64;
+        for (k, v) in groups.iter().enumerate() {
+            let old = origins[k];
+            let keep = old != 0 && !tainted.contains(&old) && parts[&old].len() == 1;
+            let id = if keep {
+                old
+            } else {
+                o.serial += 1;
+                o.serial
+            };
+            labels.push(id);
+            let mut b = if keep {
+                o.prev[&id].clone()
+            } else {
+                Group::default()
+            };
+            if b.size == 1 && v.len() > 1 {
+                b.age = 0
+            }
+            b.age += 1;
+            b.size = v.len();
+            b.shape = 0;
+            let mut low = 100;
+            let mut high = -100;
+            b.root = self.cells[v[0]].as_ref().unwrap().root;
+            for &i in v {
+                let c = self.cells[i].as_mut().unwrap();
+                if c.root != b.root {
+                    b.root = 0
+                }
+                if c.age == 0 && keep {
+                    b.young += 1
+                }
+                c.body = id;
+                low = low.min(c.job);
+                high = high.max(c.job);
+                b.shape += c.b.count_ones() as usize;
+            }
+            if v.len() > 1 {
+                o.bonded += v.len() as u64;
+                o.peak = o.peak.max(v.len());
+                o.oldest = o.oldest.max(b.age);
+                b.mixed = if high - low >= 3 { b.mixed + 1 } else { 0 };
+                o.mixed = o.mixed.max(b.mixed);
+            }
+            now.insert(id, b);
+        }
+        for (id, v) in parts {
+            let parent = &o.prev[&id];
+            if v.len() < 2 || tainted.contains(&id) || parent.age < 5 || parent.root == 0 {
+                continue;
+            }
+            o.splits += 1;
+            let pieces = v.iter().map(|&k| (labels[k], groups[k].len())).collect();
+            o.pending.push(Split {
+                tick: self.tick,
+                parent: parent.clone(),
+                pieces,
+            });
+        }
+        let mut pending = vec![];
+        for f in std::mem::take(&mut o.pending) {
+            let mut grown = vec![];
+            let mut alive = 0;
+            for &(id, n) in &f.pieces {
+                if let Some(b) = now.get(&id) {
+                    alive += 1;
+                    if b.age >= 5 && b.size > n && b.young > 0 {
+                        grown.push((id, n))
+                    }
+                }
+            }
+            if grown.len() < 2 {
+                if alive >= 2 && self.tick - f.tick < 65 {
+                    pending.push(f)
+                }
+                continue;
+            }
+            o.paired += 1;
+            let depth = f.parent.depth + 1;
+            for &(id, n) in &grown {
+                let b = now.get_mut(&id).unwrap();
+                b.depth = depth;
+                if n == 1 {
+                    o.singles += 1
+                }
+                if b.size.abs_diff(f.parent.size) <= 1 && b.shape.abs_diff(f.parent.shape) <= 2 {
+                    o.similar += 1
+                }
+            }
+            let id = grown[0].0;
+            if depth > o.depth {
+                o.depth = depth;
+                let donor = self.cells.iter().flatten().find(|c| c.body == id).unwrap();
+                o.best = Some((donor.dna.clone(), self.tick, donor.root));
+            }
+            o.events
+                .push([f.tick, self.tick, f.parent.root, depth, id, grown[1].0]);
+        }
+        o.pending = pending;
+        o.prev = now;
+    }
+}
+fn panel(p: usize) -> (u32, u32, u32) {
+    // mask, target generation, deterministic seed offset
+    match p {
+        0 => (SHIELD, 1000, 5000),
+        1 => (SPATIAL, 1000, 5000),
+        2 => (REG, 1000, 5000),
+        3 => (LIFE, 1000, 5000),
+        4 => (CONFLICT, 1000, 5000),
+        5 => (0, 1000, 5000),
+        6 => (0, 1000, 6000),
+        _ => (0, 10000, 7000),
+    }
+}
+fn advance(w: &mut World, target: u32) {
+    while w.alive > 0 && w.generation < target && w.tick < target * 70 {
+        w.step()
+    }
+}
+fn digest(w: &World) -> u32 {
+    let mut h = 2166136261u32;
+    let mut add = |v: u32| h = (h ^ v).wrapping_mul(16777619);
+    for a in [
+        w.tick,
+        w.uid,
+        w.kills,
+        w.generation,
+        w.r.0,
+        w.env.0,
+        w.obs.depth,
+        w.obs.paired,
+    ] {
+        add(a)
+    }
+    for (i, t) in w.grid.iter().enumerate() {
+        for &x in t {
+            add(x as u32)
+        }
+        if let Some(c) = &w.cells[i] {
+            for v in [
+                c.id,
+                c.root,
+                c.gen,
+                c.body,
+                c.b as u32,
+                c.age as u32,
+                c.e as u32,
+                c.c as u32,
+                c.a as u32,
+                c.stress as u32,
+            ] {
+                add(v)
+            }
+            for v in c.dna.g.iter().chain(&c.mem) {
+                add(*v as u32)
+            }
+            for l in &c.dna.net {
+                add(l.src as u32);
+                add(l.dst as u32);
+                add(l.w as u32)
+            }
+        }
+    }
+    h
+}
+fn trial(seed: u32, mask: u32, dna: Genome) -> [u32; 3] {
+    let mut w = World::new(seed, mask, dna);
+    for _ in 0..300 {
+        w.step()
+    }
+    [w.births, w.obs.paired, w.alive as u32]
+}
+fn campaign(p: usize, k: u32) {
+    let (mask, target, base) = panel(p);
+    let seed = base + k;
+    let mut w = World::new(seed, mask, Genome::plain());
+    advance(&mut w, target);
+    let o = &w.obs;
+    let mut row = vec![
+        p as u64,
+        seed as u64,
+        mask as u64,
+        target as u64,
+        w.tick as u64,
+        w.generation as u64,
+        w.alive as u64,
+        w.births as u64,
+        w.kills as u64,
+        o.peak as u64,
+        o.oldest as u64,
+        o.splits as u64,
+        o.paired as u64,
+        o.depth as u64,
+        o.singles as u64,
+        o.similar as u64,
+        o.mixed as u64,
+        o.bonded,
+        o.exposure,
+        o.transfers,
+        o.conflict,
+        o.merges as u64,
+        digest(&w) as u64,
+    ];
+    let mut assays = [0u64; 12];
+    if let Some((g, t, r)) = &o.best {
+        row.extend([*t as u64, *r as u64, g.net.len() as u64]);
+        for j in 0..3 {
+            let s = 900000 + seed * 3 + j;
+            for (a, (m, x)) in [
+                (mask, Genome::plain()),
+                (mask, g.clone()),
+                (mask | SOLO, g.clone()),
+                (mask | CLOSED, g.clone()),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let v = trial(s, m, x);
+                for i in 0..3 {
+                    assays[a * 3 + i] += v[i] as u64
+                }
+            }
+        }
+    } else {
+        row.extend([0, 0, 0])
+    }
+    row.extend(assays);
+    println!(
+        "DATA{}",
+        row.iter()
+            .map(|x| x.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn main() {
+    let args: Vec<_> = std::env::args().collect();
+    if args[1] == "check" {
+        let mut w = World::new(5021, 0, Genome::plain());
+        for _ in 0..1500 {
+            w.step()
+        }
+        println!("{}", digest(&w));
+        return;
+    }
+    let p = args[1].parse().unwrap();
+    for k in args[2].parse::<u32>().unwrap()..=args[3].parse().unwrap() {
+        campaign(p, k)
+    }
+}
+#[cfg(target_arch = "wasm32")]
+mod browser {
+    use super::*;
+    use std::cell::RefCell;
+    thread_local! {
+    static SEA:RefCell<World>=RefCell::new(World::new(1,0,Genome::plain()));
+    static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;32+N*24]);
+    static SAVE:RefCell<Option<World>>=RefCell::new(None);
+    }
+    #[no_mangle]
+    pub extern "C" fn init(seed: u32, mask: u32) {
+        SEA.with(|s| *s.borrow_mut() = World::new(seed, mask, Genome::plain()));
+        SAVE.with(|s| *s.borrow_mut() = None)
+    }
+    #[no_mangle]
+    pub extern "C" fn run(n: u32) {
+        SEA.with(|s| {
+            let mut w = s.borrow_mut();
+            for _ in 0..n {
+                w.step()
+            }
+        })
+    }
+    #[no_mangle]
+    pub extern "C" fn fingerprint() -> u32 {
+        SEA.with(|s| digest(&s.borrow()))
+    }
+    #[no_mangle]
+    pub extern "C" fn save() {
+        SEA.with(|s| SAVE.with(|v| *v.borrow_mut() = Some(s.borrow().clone())))
+    }
+    #[no_mangle]
+    pub extern "C" fn restore() {
+        SAVE.with(|v| {
+            if let Some(w) = &*v.borrow() {
+                SEA.with(|s| *s.borrow_mut() = w.clone())
+            }
+        })
+    }
+    #[no_mangle]
+    pub extern "C" fn intervene(i: usize, k: u32) {
+        if i >= N {
+            return;
+        }
+        SEA.with(|s| {
+            let mut w = s.borrow_mut();
+            if k == 1 {
+                w.grid[i][1] = 255;
+                w.grid[i][5] = 255
+            }
+            if k == 2 {
+                w.lose(i);
+                w.obs.pending.clear();
+                w.obs.prev.clear();
+                for c in w.cells.iter_mut().flatten() {
+                    c.body = 0
+                }
+                w.alive = w.cells.iter().flatten().count()
+            }
+        })
+    }
+    #[no_mangle]
+    pub extern "C" fn view() -> *const i32 {
+        SEA.with(|s| {
+            VIEW.with(|v| {
+                let w = s.borrow();
+                let o = &w.obs;
+                let mut data = v.borrow_mut();
+                data.fill(0);
+                let vals = [
+                    w.tick,
+                    w.alive as u32,
+                    w.generation,
+                    w.births,
+                    w.kills,
+                    o.peak as u32,
+                    o.paired,
+                    o.depth,
+                    o.singles,
+                    o.mixed,
+                    o.transfers as u32,
+                    o.merges,
+                    o.splits,
+                    o.oldest,
+                    o.similar,
+                    w.seed,
+                    w.mask,
+                    o.prev.values().filter(|x| x.size > 1).count() as u32,
+                    o.prev.values().map(|x| x.size).max().unwrap_or(0) as u32,
+                ];
+                for (i, x) in vals.iter().enumerate() {
+                    data[i] = *x as i32
+                }
+                if let Some(e) = o.events.last() {
+                    for (i, x) in e.iter().enumerate() {
+                        data[20 + i] = *x as i32
+                    }
+                }
+                for i in 0..N {
+                    let p = 32 + 24 * i;
+                    data[p..p + 7].copy_from_slice(&w.grid[i]);
+                    if let Some(c) = &w.cells[i] {
+                        let b = o.prev.get(&c.body);
+                        data[p + 7..p + 24].copy_from_slice(&[
+                            c.id as i32,
+                            c.root as i32,
+                            c.gen as i32,
+                            c.e,
+                            c.c,
+                            c.b as i32,
+                            c.job,
+                            c.radius(0),
+                            c.radius(1),
+                            c.body as i32,
+                            c.stress,
+                            c.dna.net.len() as i32,
+                            c.age,
+                            c.mem[0],
+                            b.map_or(1, |b| b.size as i32),
+                            b.map_or(0, |b| b.depth as i32),
+                            c.trait_at(0),
+                        ]);
+                    }
+                }
+                data.as_ptr()
+            })
+        })
+    }
 }
 #[cfg(test)]
-mod tests{
- use super::*;
- #[test]fn unselected(){let w=World::new(31,0,Genome::plain());assert!(w.cells.iter().flatten().all(|c|c.b==0&&c.dna.net.is_empty()&&c.dna.g==[0;16]))}
- #[test]fn shielding(){let mut w=World::new(2,0,Genome::plain());w.cells.fill(None);for i in 2..5{w.cells[i]=Some(Cell::new(i as u32,Genome::plain()))}w.graze(0,0);assert!(w.cells[2].is_none()&&w.cells[3].is_some());w.mask=1;w.graze(0,0);assert!(w.cells[4].is_none())}
- #[test]fn repeat(){let mut w=World::new(5021,0,Genome::plain());for _ in 0..234{w.step()}let mut q=w.clone();q.obs.depth=650;for _ in 0..100{w.step();q.step()}q.obs.depth=w.obs.depth;assert_eq!(digest(&w),digest(&q))}
- #[test]fn bonds(){for mask in [0,SOLO,CLOSED,REG]{let mut w=World::new(5003,mask,Genome::plain());for _ in 0..400{
- w.step();for (i,x) in w.cells.iter().enumerate(){if let Some(c)=x{
- assert!(c.e>0&&c.c>=0);for d in 0..4{if c.b&(1<<d)!=0{assert_ne!(w.cells[near(i,d)].as_ref().unwrap().b&(1<<(d^2)),0)}}
- if mask==REG{assert!(c.dna.net.is_empty())}
- }}}
- if mask==SOLO{assert_eq!(w.obs.peak,0)}
- if mask==CLOSED{assert_eq!(w.obs.transfers,0)}
- }}
+mod tests {
+    use super::*;
+    #[test]
+    fn unselected() {
+        let w = World::new(31, 0, Genome::plain());
+        assert!(w
+            .cells
+            .iter()
+            .flatten()
+            .all(|c| c.b == 0 && c.dna.net.is_empty() && c.dna.g == [0; 16]))
+    }
+    #[test]
+    fn shielding() {
+        let mut w = World::new(2, 0, Genome::plain());
+        w.cells.fill(None);
+        for i in 2..5 {
+            w.cells[i] = Some(Cell::new(i as u32, Genome::plain()))
+        }
+        w.graze(0, 0);
+        assert!(w.cells[2].is_none() && w.cells[3].is_some());
+        w.mask = 1;
+        w.graze(0, 0);
+        assert!(w.cells[4].is_none())
+    }
+    #[test]
+    fn repeat() {
+        let mut w = World::new(5021, 0, Genome::plain());
+        for _ in 0..234 {
+            w.step()
+        }
+        let mut q = w.clone();
+        q.obs.depth = 650;
+        for _ in 0..100 {
+            w.step();
+            q.step()
+        }
+        q.obs.depth = w.obs.depth;
+        assert_eq!(digest(&w), digest(&q))
+    }
+    #[test]
+    fn bonds() {
+        for mask in [0, SOLO, CLOSED, REG] {
+            let mut w = World::new(5003, mask, Genome::plain());
+            for _ in 0..400 {
+                w.step();
+                for (i, x) in w.cells.iter().enumerate() {
+                    if let Some(c) = x {
+                        assert!(c.e > 0 && c.c >= 0);
+                        for d in 0..4 {
+                            if c.b & (1 << d) != 0 {
+                                assert_ne!(
+                                    w.cells[near(i, d)].as_ref().unwrap().b & (1 << (d ^ 2)),
+                                    0
+                                )
+                            }
+                        }
+                        if mask == REG {
+                            assert!(c.dna.net.is_empty())
+                        }
+                    }
+                }
+            }
+            if mask == SOLO {
+                assert_eq!(w.obs.peak, 0)
+            }
+            if mask == CLOSED {
+                assert_eq!(w.obs.transfers, 0)
+            }
+        }
+    }
 }

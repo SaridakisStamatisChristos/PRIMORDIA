@@ -1,22 +1,56 @@
-name: PRIMORDIA 5
+name: PRIMORDIA verification
 on:
   push:
     branches: [feature/primordia-5]
+    paths: ['**.rs','**.mjs','**.html','**.css','**.wasm','.github/workflows/engine.yml','sw.js','**.csv','**.json']
+  pull_request:
 permissions:
   contents: read
 jobs:
-  package:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compile Rust and test both builds
+        run: |
+          rustup target add wasm32-unknown-unknown
+          node --test test.mjs
+          cp core.wasm /tmp/shipped.wasm
+          rustc --edition 2021 --target wasm32-unknown-unknown -O --crate-type cdylib -C strip=symbols engine.rs -o core.wasm
+          node --test test.mjs
+          mv /tmp/shipped.wasm core.wasm
+      - name: Check WebGL2, persistence, offline mode and checkpoint workers
+        run: |
+          npm install --no-save playwright-core
+          python3 -m http.server 8111 &
+          node browser.mjs
+          node browser5.mjs
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Reproduce seeded observations
+        run: |
+          node experiment.mjs > /tmp/replica.csv
+          diff -u results.txt /tmp/replica.csv
+          node assays.mjs > /tmp/paired.csv
+          diff -u assays.csv /tmp/paired.csv
+
+          node trace.mjs /tmp/lineage.json > /tmp/trace.json
+          cmp trace.json /tmp/trace.json
+          cmp lineage.json /tmp/lineage.json
+
+  world:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - run: |
           rustup target add wasm32-unknown-unknown
-          rustfmt --edition 2021 world.rs
           rustc --edition 2021 -O --test world.rs -o tests
           ./tests
           rustc --edition 2021 -O world.rs
-          ./world check
-          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o world.wasm
-          sha256sum world.wasm world.rs
-          gzip -nc world.rs | base64 -w 512 | sed 's/^/SOURCE:/'
-          gzip -nc world.wasm | base64 -w 512 | sed 's/^/WASM:/'
+          test "$(./world check)" = 3806371135
+          ./world 6 47 47 | sed 's/^DATA//' > /tmp/row
+          grep '^6,6047,' campaign.csv | diff -u - /tmp/row
+          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/rebuilt.wasm
+          node verify5.mjs /tmp/rebuilt.wasm

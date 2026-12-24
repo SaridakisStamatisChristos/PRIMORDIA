@@ -8,7 +8,7 @@ try{
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
-  await page.goto('http://127.0.0.1:8111/')
+  await page.goto('http://127.0.0.1:8111/classic.html')
   await page.waitForFunction(()=>document.querySelector('#age').textContent.match(/Gen [1-9]/))
   await page.click('#play')
   assert.match(await page.innerText('#backend'),/WebGL2/)
