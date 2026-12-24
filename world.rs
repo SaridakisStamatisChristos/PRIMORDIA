@@ -53,6 +53,10 @@ impl Cell{
  Self{id,root:id,gen:0,age:0,e:70,c:12,a:0,dna,mem:[0;4],b:0,stress:0,job:0,body:0}
  }
  fn trait_at(&self,k:usize)->i32{(self.dna.g[k]+self.mem[k%4]).clamp(-64,64)}
+ fn radius(&self,d:usize)->i32{
+ let polarity=if d%2==self.a as usize%2{1}else{-1};
+ 32+polarity*self.trait_at(7)/4-self.trait_at(3)/8+self.c/12
+ }
  fn regulate(&mut self,t:Tile){
  let mut x=[0;16];x[..4].copy_from_slice(&self.mem);
  for k in 0..7{x[k+4]=t[k]/4-24}
@@ -139,7 +143,7 @@ impl World{
  let linked=a.b&(1<<d)!=0;
  let affinity=a.trait_at(0).min(b.trait_at(0))-(a.dna.g[1]-b.dna.g[1]).abs()/4;
  let elastic=32+(a.trait_at(2)+b.trait_at(2))/4;
- let tension=(a.stress-b.stress).abs()+(a.trait_at(3)-b.trait_at(3)).abs()/3;
+ let tension=(a.radius(d)+b.radius(d)-64).abs()+(a.stress-b.stress).abs()+(a.trait_at(3)-b.trait_at(3)).abs()/3;
  let limit=affinity+elastic+(a.trait_at(4)+b.trait_at(4))/4;
  let active=self.mask&SOLO==0&&if linked{limit>tension&&affinity>=-4}else{affinity>0&&self.r.draw(32)<affinity};
  if !active{a.b&=!(1<<d);b.b&=!(1<<(d+2));continue}
@@ -171,7 +175,7 @@ impl World{
  let c=self.cells[i].as_ref().unwrap();
  force[c.a as usize]+=c.trait_at(6).max(0);
  force[flow]+=if storm{22}else{2};
- drag+=12+c.b.count_ones() as i32*2+c.trait_at(7).abs()/6;
+ drag+=6+c.b.count_ones() as i32*2+c.radius(flow+1)/4;
  }
  let d=(0..4).max_by_key(|&d|force[d]-force[d^2]).unwrap();
  if self.r.draw(drag as u32)>=force[d]-force[d^2]{continue}
@@ -271,6 +275,7 @@ impl World{
  let id=if keep{old}else{o.serial+=1;o.serial};
  labels.push(id);
  let mut b=if keep{o.prev[&id].clone()}else{Group::default()};
+ if b.size==1&&v.len()>1{b.age=0}
  b.age+=1;b.size=v.len();b.shape=0;
  let mut low=100;let mut high=-100;
  b.root=self.cells[v[0]].as_ref().unwrap().root;
@@ -318,4 +323,57 @@ impl World{
  }
  o.pending=pending;o.prev=now;
  }
+}
+fn panel(p:usize)->(u32,u32,u32){
+ // mask, target generation, deterministic seed offset
+ match p{
+ 0=>(SHIELD,1000,5000),1=>(SPATIAL,1000,5000),2=>(REG,1000,5000),
+ 3=>(LIFE,1000,5000),4=>(CONFLICT,1000,5000),5=>(0,1000,5000),
+ 6=>(0,1000,6000),_=>(0,10000,7000)}
+}
+fn advance(w:&mut World,target:u32){
+ while w.alive>0&&w.generation<target&&w.tick<target*70{w.step()}
+}
+fn digest(w:&World)->u32{
+ let mut h=2166136261u32;
+ let mut add=|v:u32|{h=(h^v).wrapping_mul(16777619)};
+ for a in [w.tick,w.uid,w.kills,w.generation,w.r.0,w.env.0,w.obs.depth,w.obs.paired]{add(a)}
+ for (i,t) in w.grid.iter().enumerate(){
+ for &x in t{add(x as u32)}
+ if let Some(c)=&w.cells[i]{
+ for v in [c.id,c.root,c.gen,c.body,c.b as u32,c.age as u32,c.e as u32,c.c as u32,c.a as u32,c.stress as u32]{add(v)}
+ for v in c.dna.g.iter().chain(&c.mem){add(*v as u32)}
+ for l in &c.dna.net{add(l.src as u32);add(l.dst as u32);add(l.w as u32)}
+ }}
+ h
+}
+fn trial(seed:u32,mask:u32,dna:Genome)->[u32;3]{
+ let mut w=World::new(seed,mask,dna);
+ for _ in 0..300{w.step()}
+ [w.births,w.obs.paired,w.alive as u32]
+}
+fn campaign(p:usize,k:u32){
+ let (mask,target,base)=panel(p);let seed=base+k;
+ let mut w=World::new(seed,mask,Genome::plain());advance(&mut w,target);
+ let o=&w.obs;
+ let mut row=vec![p as u64,seed as u64,mask as u64,target as u64,w.tick as u64,w.generation as u64,w.alive as u64,w.births as u64,w.kills as u64,o.peak as u64,o.oldest as u64,o.splits as u64,o.paired as u64,o.depth as u64,o.singles as u64,o.similar as u64,o.mixed as u64,o.bonded,o.exposure,o.transfers,o.conflict,o.merges as u64,digest(&w) as u64];
+ let mut assays=[0u64;12];
+ if let Some((g,t,r))=&o.best{
+ row.extend([*t as u64,*r as u64,g.net.len() as u64]);
+ for j in 0..3{
+ let s=900000+seed*3+j;
+ for (a,(m,x)) in [(mask,Genome::plain()),(mask,g.clone()),(mask|SOLO,g.clone()),(mask|CLOSED,g.clone())].into_iter().enumerate(){
+ let v=trial(s,m,x);for i in 0..3{assays[a*3+i]+=v[i] as u64}
+ }
+ }
+ }else{row.extend([0,0,0])}
+ row.extend(assays);
+ println!("DATA{}",row.iter().map(|x|x.to_string()).collect::<Vec<_>>().join(","));
+}
+#[cfg(not(target_arch="wasm32"))]
+fn main(){
+ let args:Vec<_>=std::env::args().collect();
+ if args[1]=="check"{let mut w=World::new(5021,0,Genome::plain());for _ in 0..1500{w.step()}println!("{}",digest(&w));return}
+ let p=args[1].parse().unwrap();
+ for k in args[2].parse::<u32>().unwrap()..=args[3].parse().unwrap(){campaign(p,k)}
 }

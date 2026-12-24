@@ -5,17 +5,20 @@ on:
 permissions:
   contents: read
 jobs:
-  reference:
+  campaign:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        seed: [5018,5019,5020,5021,5022,5023,5024,5025,5026,5027,5028,5029,5030]
+        panel: [0,1,2,3,4,5,6,7]
+        part: [0,1]
     steps:
       - uses: actions/checkout@v6
-      - run: node baseline.mjs ${{ matrix.seed }}
-  compile:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - run: rustc --edition 2021 --crate-type lib world.rs
+      - run: |
+          rustc --edition 2021 -O world.rs
+          p=${{ matrix.panel }}
+          n=15
+          if [[ $p == 5 || $p == 6 ]]; then n=25; fi
+          if [[ $p == 7 ]]; then n=10; fi
+          a=$((n * ${{ matrix.part }}))
+          ./world $p $((a+1)) $((a+n))
