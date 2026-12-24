@@ -1,0 +1,20 @@
+name: Relay independent replication
+on:
+  push:
+    branches: [feature/primordia-11]
+    paths: ['.github/workflows/replicate.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [15001,15003,15005,15007,15009,15011,15013,15015,15017,15019,15021,15023,15025,15027,15029,15031,15033,15035,15037,15039,15041,15043,15045,15047,15049,15051,15053,15055,15057,15059,15061,15063]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          python3 fitness11.py
+          rustc --edition 2021 -O world.rs
+          start=${{ matrix.seed }}
+          seq "$start" "$((start+1))" | xargs -P 2 -I@ ./world relay @

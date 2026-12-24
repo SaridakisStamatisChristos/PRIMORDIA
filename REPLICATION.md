@@ -1,0 +1,1 @@
+Fresh seeds 15001–15064 inclusive. Same eligibility, four environments, four modes and 16 endpoints with identical sign flips and Holm correction as stats11.py. Only substitute the dataset and seed coverage checks. Report independently of the 14001 series. No pooling. Reject at adjusted p < .05.
