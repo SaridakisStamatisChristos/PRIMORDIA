@@ -1,90 +1,58 @@
-# PRIMORDIA 5.0
+# PRIMORDIA 6.0 · Estuary
 
-[Open the basin](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Replay family 30](https://saridakisstamatischristos.github.io/PRIMORDIA/?cycles=1) · [4.0 sandbox](https://saridakisstamatischristos.github.io/PRIMORDIA/classic.html) · [4.0 notes](CLASSIC.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Explore ten cycles](https://saridakisstamatischristos.github.io/PRIMORDIA/?chain=1) · [Raw results](estuary.csv) · [Recorded frames](chain.json) · [5.0 archive](BASIN.md) · [4.0 archive](CLASSIC.md)
 
-**300 worlds, 42,855,196 births, zero 20-cycle lineages.** Three full-mechanism worlds reached three successive cycles. The campaign found repeated collective reproduction under an operational definition. It did not establish stable adaptive multicellularity.
+**One branch regrew through ten successive splits. No branch met the 20-cycle persistence threshold.** Detachment still tended to increase short-term descendant counts. A chain of successful fragments by itself cannot establish adaptation.
 
-## Explore
+## In the basin
 
-The default basin starts seed 6047 at tick zero. Mint cells are solitary. Violet cells are bonded. Gold segments connect neighbors. Inspect pauses at a site. Choose one of seven fields, add resources, remove a cell or start a controlled comparison. A checkpoint copies the whole live Rust state for this tab until restart or reload. Removing a cell clears active descent tracking. Edited runs are outside the campaign.
+Inspect a site to pause and see its carbon, reserves, grip and enzyme traits. Grey stones indicate rock. Gold stones indicate a cell gripping rock. Switch to Sediment to see potential resources. During a surge the downstream boundary opens. Flow direction and countdown are displayed above the water.
 
-**Replay three cycles** starts a fresh, untouched world. It advances the same WASM simulation to tick 2623, highlights the continuing branch in gold, then pauses at tick 2726. The tap target follows a site. Use +1 for a single step. The archive button shows panel results and raw downloads. Earlier seed and replay links open the classic engine with its own saves and daily trials.
+**Compare adhesion** takes the selected group or the largest group if the selected site is empty. A worker reconstructs the untouched world from its seed and tick, checks for the group, copies the full state and runs two branches for 600 ticks. Inspect the chart of marked descendants without losing a checkpoint. Edited runs require a restart for comparison. Probes from very old worlds may take time. In the results panel, Compare seed 8101 reproduces the first periodic-tide sample.
 
-| Source group | Split | Fragments | Regrowth confirmed | Depth |
-|---|---:|---|---:|---:|
-| 6561 | 2628 | 6602 and 6604 | 2653 | 1 |
-| 6604 | 2693 | 6742 and 6743 | 2705 | 2 |
-| 6743 | 2722 | 6818 and 6819 | 2726 | 3 |
+**Replay ten cycles** shows actual cell locations and bonds immediately before separation, at separation and at confirmation. Gold identifies the next parent where known. The camera fits each cycle independently. The selected continuing branch represents only one path through the family. The 5.0 replay and controls run with estuary dynamics disabled. The original 4.0 sandbox has separate saves.
 
-## Twelve changes
+## Mechanics
 
-1. **Physical shielding.** A 24 × 16 lattice excludes overlap. A boundary grazer hits the first occupied site in its path. The piercing control hits every occupied site on that line, changing mortality as well as shielding.
-2. **Tissue graph.** Four potential contacts per cell permit loops, fusions and breakage. Affinity, compatibility, elastic tolerance, tension and maintenance affect attachment.
-3. **Seven fields.** Light, minerals, oxygen, waste, temperature, organic carbon and signal diffuse locally. Sources, sinks and seasonal replenishment create changing patches.
-4. **Metabolism.** Cells allocate capabilities for carbon fixation, scavenging and respiration. Energy and stored carbon move through bilateral channels. Capabilities cost energy.
-5. **Regulation.** Signed recurrent links connect four inherited internal states to one another and to local inputs. An empty circuit can acquire feedback, inhibition, rewiring and memory.
-6. **Morphogenesis.** Directional radii, contraction, reserves, pressure, division orientation and current drag affect group structure. Shape is an effective radius on a grid. Components translate as units between bond changes. This is a coarse mechanical model.
-7. **Life cycles.** Division thresholds, asymmetric allocation, orientation and detachment can vary. Individuals can disperse alone or in fragments. No scheduled group reproduction.
-8. **Internal conflict.** Cells retain separate budgets, compete for space and resources and can mutate while bonded. Channels can close, and mutations need not benefit neighbors.
-9. **Ecology.** Seasonal minerals, light gradients, currents, storms, boundary predation, temperature and waste operate together. Grazers are environmental hazards with no evolving genome.
-10. **Variable genomes.** Sixteen basal traits plus variable-length regulatory links. Duplication, deletion, weight changes, source rewiring, dormant zero weights and recombination with a bonded neighbor are possible. Circuit length costs energy. The set of sensors and four internal states are fixed.
-11. **Observer.** Individual births and ancestry, graph turnover, regrowth, mixed metabolic activity, morphology and controlled descendant assays are recorded independently of survival decisions.
-12. **Execution.** Shared integer Rust dynamics for native and WASM, WebGL2 field rendering with Canvas fallback, parallel headless campaigns, per-world result checkpoints and reproducible seed replay. Classic saves remain in the separate 4.0 engine.
+* Flow rotates every 70 ticks. Periodic and frequent surges occupy the first seven ticks of a 137- or 53-tick period. Calm conditions retain ambient current but have no surges. Exposed upstream surfaces experience stronger surge forces. Downstream drift can wash boundary cells away.
+* Grip, enzyme production and contact selectivity are inherited and mutable. Grip increases drag at rock sites. A bond transmits the resistance through the connected structure. Solitary cells can also anchor.
+* Incoming sediment moves with surges and replenishes slowly. Enzyme activity releases carbon into the environmental field. Nearby cells can consume it. Grip and secretion can cost energy. Contact selectivity depends on expressed affinity and differences in inherited traits.
+* Founders begin unbonded with zero traits and empty regulatory networks. Group membership, cycle depth and lineage labels never award energy or trigger reproduction. Cell decisions remain local. The model uses a discrete lattice, rigid translation between bond changes, environmental grazers and a fixed set of sensors. It does not resolve fluid mechanics.
 
-## Campaign
+## Experiment
 
-[Reference CSV](reference.csv) · [5.0 CSV](campaign.csv) · [Native run](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51529685949) · [Reference runner subset](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51529550363)
+[Native campaign on GitHub Actions](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51543126887) · [Analysis checks](verify6.mjs) · [Observer and mechanics](world.rs) · [Estuary extensions](tide.rs)
 
-| Panel | Condition | At target | Worlds with regrowth | Events | Max depth |
-|---|---|---:|---:|---:|---:|
-| A | 4.0 silent founders | 9/30 | 17 | 29 | 2 |
-| B | Piercing predation | 29/30 | 29 | 292 | 3 |
-| C | Uniform resource reset | 30/30 | 30 | 955 | 2 |
-| D | No regulatory network | 29/30 | 29 | 279 | 2 |
-| E | Fixed division threshold and symmetric state partition, random orientation | 30/30 | 30 | 632 | 3 |
-| F | Suppress edits in bonded parents and disable recombination | 30/30 | 28 | 421 | 2 |
-| G | Full | 50/50 | 45 | 440 | 2 |
-| H | Independent replication | 49/50 | 49 | 523 | 3 |
-| I | Extended | 17/20 | 20 | 317 | 3 |
+Fifty seeds (8101–8150) crossed with three water conditions and two attachment settings yielded 300 worlds. Every world reached peak cell descent depth 1,000. Total births were 30,422,523, excluding the additional probes. Peak generation refers to one cell lineage. Both environment and observer settings matter when comparing to the earlier campaign.
 
-A–F share seeds 5001–5030, G uses 5001–5050, H uses 6001–6050, I uses 7001–7020. A ran locally for seeds 5001–5017 and on GitHub for the rest. B–I ran natively on GitHub. All 300 reached the target or went extinct. Targets are maximum recorded cell descent depth, 1,000 for A–H and 10,000 for I. A peak is reached when one cell gets there. It is not a population-wide generation count. A uses the original 4.0 rules and observer, so absolute event rates are not directly comparable. Repeated events in one world are correlated.
+| Water | Panels with / without bonds | Qualifying events with bonds | Max depth | Largest group | Intact wins / ties / losses | Marked line present at 600, intact / cut |
+|---|---|---:|---:|---:|---:|---:|
+| Calm | J / K | 1,207 | 8 | 116 | 14 / 0 / 36 | 3 / 12 |
+| Periodic | L / M | 1,862 | 7 | 136 | 11 / 1 / 38 | 9 / 18 |
+| Frequent | N / O | 4,042 | 10 | 142 | 14 / 0 / 36 | 7 / 13 |
 
-### Reading the evidence
+All 150 no-bond controls recorded zero group cycles by construction. Frequent surges also provide more opportunities for physical fragmentation. Absolute event counts do not measure evolutionary success.
 
-New founders have identical zero basal traits, no regulatory links and no bonds. An observed component has to persist for five ticks and have a single founder label before splitting. A merge of previously tracked groups interrupts descent. At least two fragments must each survive to age five, include a later newborn and simultaneously exceed their own initial sizes within 65 ticks. A singleton fragment is eligible. Fusion and rapid re-splitting can censor genuine cycles. A death can cause a split. The root label tracks the original parent line even after recombination.
+### Two distinct tests
 
-M1–M3 are observations of connectivity, growth and candidate reproduction. The persistence criterion M4 was 20 consecutive cycles. No world passed. Sustained differences in net carbon production are a screening measurement for M5, not a demonstration of specialized functions. M6 would require a reproducible collective fitness advantage. M7 would require heritable response to selection over 100 cycles. Neither is established.
+1. **Cycle continuity.** The 5.0 rule is unchanged. A connected group of a single founder label aged at least five ticks splits. At least two fragments must simultaneously exceed their separation sizes with new births after reaching age five, within 65 ticks. Mergers interrupt tracking. Death or washout may cause a split. Recombination means a founder label is not a guarantee of genetic identity. The longest path, seed 8132 family 11, begins at tick 34215 and reaches depth ten at tick 34628. Two splits have three qualifying offspring. The frame generator checks the old cell IDs, fragment sizes, parents, depth and final native fingerprint.
+2. **Paired lineage output.** In each bond-enabled world, starting at tick 1000, sample the first available single-founder group aged at least five with at least four cells, breaking ties by lowest active group ID. Copy every cell and its surroundings. In one copy block all bonds involving marked cells and their descendants from the next update. Other cells retain normal adhesion. Track the sum of living marked cells over 600 ticks. Intact groups won 39 comparisons, tied one and lost 110. At the endpoint, 19 intact and 43 cut lineages still had living cells. This measures a short-term effect of retaining adhesion in a sampled population. The two trajectories can diverge after intervention. It does not measure reproductive isolation, selection across generations or a fitness benefit of a specific morphology.
 
-In 114 of 120 full-mechanism runs with paired regrowth, the observer sampled one cell from the first fragment at the first occurrence of the deepest chain. Each sample founded fresh worlds with 36 copies, with regulatory memory reset. Three matched seed environments per treatment ran for 300 ticks, including subsequent mutations. The four treatments used the original founder, the sampled genome, the sampled genome with adhesion disabled and the sampled genome with transfer closed. These short probes are separate from the 300 evolution worlds. No qualifying sample gives zero-filled assay columns.
+### CSV schema
 
-| Treatment across 114 sampled G–I worlds | Cell births | Regrowth events | Cells alive at end |
-|---|---:|---:|---:|
-| Founder | 269,888 | 45 | 15,297 |
-| Descendant | 255,319 | 137 | 16,514 |
-| Descendant without adhesion | 294,278 | 0 | 21,152 |
-| Descendant with channels closed | 257,277 | 154 | 16,464 |
-
-In 113 of 114 comparisons, disabling attachment increased total cell births. This is a short-term cost signal. Cell births measure individual output, not collective fitness. The sampling rule favors successful fragments. A single genome cannot recreate a genetically mixed body. Separate common environments also omit direct competition. No claim of adaptive individuality follows from these probes.
-
-### Data dictionary
-
-Panel index 0–7 maps to B–I. Masks 1, 2, 4, 8 and 16 correspond to B–F. Masks 32 and 64 disable adhesion and bond transfer. Paired records count confirmed events. SingleRegrown counts qualifying fragments starting alone. Similar counts regrown pieces within one cell and one edge of the source size and bond count. MixedTicks is the longest within-group net carbon difference of at least three units. BondedTicks and cellTicks count cell exposures. Transport sums absolute energy and carbon transfers. MixedFounderEdges counts linked contacts across founders over time. Fingerprint is a deterministic state checksum for replay. RecordTick, recordRoot and networkSize describe the sampled record. Each assay triplet sums births, confirmed regrowth events and final cell counts over three runs.
+Panel codes 0–5 are J–O in order. Masks combine estuary (128), calm (256), frequent (512) and no attachment (32). Tick and peakGeneration identify the stopping point. Washed counts exported cells. CarbonReleased sums sediment conversion. BondedTicks and cellTicks count cell exposures. Pairs counts qualifying splits, including events with more than two regrown fragments. RecordTick is the first time maximum depth was reached. Digest is a deterministic state checksum. SampleTick, body and size identify the initial probe. Both treatment blocks report descendant cell-ticks, final marked population, final number of groups with marked cells and peak number of such groups. Zero sampleTick means no probe was run.
 
 ## Reproduce
 
-Serve this directory over HTTP using Python 3. Use a recent Node.js, Python 3.10+ and Rust with wasm32-unknown-unknown for rebuilds.
+Serve the repository over HTTP using python3 -m http.server 8111. The compiled WASM is included. With Rust, recent Node.js and Python 3.10+ installed, run the following.
 
 ```sh
-python3 -m http.server 8111
-# In another terminal
-node --test test.mjs
-node verify5.mjs
 rustc --edition 2021 -O --test world.rs -o /tmp/tests && /tmp/tests
-python3 reproduce.py --panels H --seed 6047
-python3 reproduce.py --jobs 4
-rustup target add wasm32-unknown-unknown
-rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/rebuilt.wasm
-node verify5.mjs /tmp/rebuilt.wasm
+node verify5.mjs
+node verify6.mjs --all
+node record6.mjs > /tmp/chain.json && cmp chain.json /tmp/chain.json
+python3 reproduce.py --panels N --seed 8132
+python3 reproduce.py --panels JKLMNO --jobs 4
 ```
 
-The Python driver checks recorded rows, caching completed worlds under .campaign by source digest. It does not resume a partially simulated world. For independent runs, compile world.rs as a native executable and pass panel index and inclusive first and last seed offsets, for example ./world 6 47 47. The supplied 5.0 build is tested against native seed 6047 at tick 31594.
+The driver caches verified rows at world boundaries. Without a panel filter it runs both campaigns. A single native run uses rustc --edition 2021 -O world.rs followed by ./world tide 4 8132 8132. The last two arguments are inclusive seeds. The verification workflow rebuilds Rust/WASM, compares the archived row and frames, and runs browser tests at desktop and mobile widths.

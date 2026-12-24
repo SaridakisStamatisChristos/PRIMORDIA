@@ -15,9 +15,9 @@ for(const [i,r] of rows.entries()){
  else assert.ok(r[16]>=1000&&r[18]>=4&&r[25]===0)
 }
 const core=(await WebAssembly.instantiate(fs.readFileSync('world.wasm'))).instance.exports
-for(const i of [0,100,231]){
+for(const i of process.argv.includes('--all')?rows.flatMap((r,i)=>r[16]?[i]:[]):[0,100,231]){
  const r=rows[i]
  const result=compare(core,{seed:r[1],mask:r[2],tick:r[16],body:r[17]})
  assert.deepEqual(result.flatMap(x=>[x.exposure,x.end,x.groups,x.peak]),r.slice(19))
 }
-console.log('Verified 300 rows and three paired probes')
+console.log('Verified 300 rows and selected paired probes')
