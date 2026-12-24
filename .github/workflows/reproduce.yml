@@ -1,0 +1,18 @@
+name: Check campaign driver
+on:
+  push:
+    branches: [feature/primordia-5]
+    paths: ['reproduce.py','.github/workflows/reproduce.yml']
+  pull_request:
+    paths: ['reproduce.py','.github/workflows/reproduce.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          python3 reproduce.py --panels A --seed 5014
+          python3 reproduce.py --panels H --seed 6047
+          python3 reproduce.py --panels H --seed 6047
