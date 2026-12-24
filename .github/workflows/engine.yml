@@ -24,6 +24,10 @@ jobs:
           npm install --no-save playwright-core
           python3 -m http.server 8111 &
           node browser.mjs
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
       - name: Reproduce seeded observations
         run: |
           node experiment.mjs > /tmp/replica.csv

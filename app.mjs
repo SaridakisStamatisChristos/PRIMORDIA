@@ -61,7 +61,15 @@ switches.forEach((key,i)=>$(key).onchange=()=>{
  s.knockout=(s.knockout||0)^(1<<i)
  dirty=true
 })
-const evolutionSummary=$('evolutionSummary')??$('observatory').insertAdjacentElement('afterend',document.createElement('div'))
+const dashboard=document.createElement('article')
+dashboard.id='v3'
+const openLab=document.createElement('button')
+openLab.id='observatory'
+openLab.textContent='Observatory · 3.0 ↗'
+const evolutionSummary=document.createElement('div')
+evolutionSummary.id='evolutionSummary'
+dashboard.append(openLab,evolutionSummary)
+document.querySelector('aside').prepend(dashboard)
 function stats(){
  const o=observations(s)
  $('metrics').innerHTML=[['Bonds',o.links],['Largest group',o.largest],['Oldest bond',(o.oldest/20).toFixed(1)+' s'],['Sending / sensing',o.tx+' / '+o.rx],['Energy sent per tick',o.transfer.toFixed(2)]].map(([label,v])=>'<div class="row">'+label+'<output>'+v+'</output></div>').join('')
@@ -235,7 +243,7 @@ function showResults(){
  }
  if(waiting.length||probe)list.append('Running comparisons…')
 }
-$('observatory').onclick=()=>{
+openLab.onclick=()=>{
  const m=scan(s),g=s.evo
  modal(`<h2>Observatory</h2><small>Lineages &amp; variation</small>
  <p>${m.origins} founder families · ${m.nodes} extra neurons · ${m.peak} in the largest controller<br>
