@@ -22,6 +22,8 @@ for(const [width,height] of [[1280,800],[390,844]]){
  await page.click('#record8')
  await page.click('#frames button:last-child')
  assert.match(await page.innerText('#caption'),/22691/)
+ await page.click('#phase button:first-child')
+ assert.match(await page.innerText('#lossNote'),/65/)
  await page.keyboard.press('Escape')
  await page.click('#save')
  const stamp=await page.innerText('#clock')

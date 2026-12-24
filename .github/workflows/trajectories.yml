@@ -1,0 +1,20 @@
+name: Replay every Shoal world
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/primordia-8]
+    paths: ['**.rs','world.wasm','verify8.mjs','shoal.csv','confirm.csv']
+  pull_request:
+    paths: ['**.rs','world.wasm','verify8.mjs','shoal.csv','confirm.csv']
+permissions:
+  contents: read
+jobs:
+  crosscheck:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v6
+      - run: node verify8.mjs ${{ matrix.panel }}

@@ -314,8 +314,9 @@ $('probe').onclick=()=>{
 async function story(file='chain'){
  const result=await (await fetch('./'+file+'.json')).json()
  const chain=result.chain||result
+ const missing=result.chain?(await csvRows('losses')).filter(r=>r[0]===result.seed):[]
  const heading=result.chain?'Seed '+result.seed+' · '+(result.panel===5?'frequent':'standard')+' drainage':'Seed 8132 · frequent tides'
- panel('<small>'+heading+'</small><h2>Family '+chain[0].family+' · '+chain.length+' cycles</h2><div id="frames">'+chain.map(e=>'<button>'+e.depth+'</button>').join('')+'</div><canvas id="story" width="610" height="300"></canvas><div id="phase"><button>Before</button><button>Split</button><button>Regrowth</button></div><p id="caption"></p><p>Gold follows the next parent where known. Each cycle uses a fixed camera across its three recorded frames. Unrelated cells are hidden. The persistence target is 20 cycles.</p>')
+ panel('<small>'+heading+'</small><h2>Family '+chain[0].family+' · '+chain.length+' cycles</h2><div id="frames">'+chain.map(e=>'<button>'+e.depth+'</button>').join('')+'</div><canvas id="story" width="610" height="300"></canvas><div id="phase"><button>Before</button><button>Split</button><button>Regrowth</button></div><p id="caption"></p><p>Gold follows the next parent where known. Each cycle uses a fixed camera across its three recorded frames. Only qualifying fragments are shown after the split. The persistence target is 20 cycles.</p><p id="lossNote"></p>')
  let i=0,phase=2
  function render(){
   const e=chain[i],frame=e.frames[phase],next=chain[i+1]?.parent
@@ -324,14 +325,16 @@ async function story(file='chain'){
   const k=Math.min(48,580/(span(xs)+1),276/(span(ys)+1))
   const ctx=$('story').getContext('2d')
   ctx.resetTransform();ctx.clearRect(0,0,610,300);ctx.translate(305,150);ctx.scale(k,k)
-  for(const [p,id,b] of frame){
+  for(const [p,id,b,cell] of frame){
    const x=p%24-mid(xs),y=Math.floor(p/24)-mid(ys)
    ctx.strokeStyle='#7fa0ae';ctx.lineWidth=.11
    for(let d=0;d<4;d++)if(b&(1<<d)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+[.5,0,-.5,0][d],y+[0,.5,0,-.5][d]);ctx.stroke()}
-   ctx.fillStyle=id===next?'#ffbf72':['#73f5ce','#c6abff','#78caff'][Math.max(0,e.pieces.indexOf(id))%3]
+   ctx.fillStyle=missing.some(r=>r[4]===cell)?'#ff6c64':id===next?'#ffbf72':['#73f5ce','#c6abff','#78caff'][Math.max(0,e.pieces.indexOf(id))%3]
    ctx.beginPath();ctx.arc(x,y,.34,0,Math.PI*2);ctx.fill()
    ctx.fillStyle='#153338';ctx.beginPath();ctx.arc(x-.06,y-.04,.135,0,Math.PI*2);ctx.fill()
   }
+  const losses=missing.filter(r=>r[1]===e.depth)
+  $('lossNote').textContent=losses.length?'Red in Before marks cells lost at this split. Ages on the previous tick were '+losses.map(r=>r[5]).join(', ')+'. The age limit is 65. Other hazards can occur on the same tick.':''
   $('caption').textContent='Cycle '+e.depth+' · tick '+[e.split-1,e.split,e.tick][phase]+' · '+frame.length+' cells · '+(phase?e.pieces.map(id=>'#'+id+' ('+frame.filter(c=>c[1]===id).length+')').join(' · '):'parent #'+e.parent)
   for(const [name,n] of [['frames',i],['phase',phase]])Array.from($(name).children).forEach((el,j)=>el.classList.toggle('on',j===n))
  }
@@ -395,6 +398,11 @@ async function topRecord(){
 $('record8').onclick=topRecord
 $('shoal').onclick=async()=>{
  const runs=await readRuns()
+ const variants=(await (await fetch('./lifespan.csv')).text()).trim().split('\n').slice(1).map(s=>s.split(','))
+ const sensitivity=['varied','uncapped'].map(rule=>{
+ const a=variants.filter(r=>r[0]===rule).map(r=>r.slice(1).map(Number))
+ return '<tr><td>'+rule+'</td><td>'+a.reduce(best)[11]+'</td><td>'+a.filter(r=>r[13]).length+' / '+a.length+'</td><td>'+a.filter(r=>r[5]>=5000).length+' / '+a.length+'</td></tr>'
+ }).join('')
  const wins=(a,j)=>a.filter(r=>r[j+3]>r[j+7]).length+' / '+a.filter(r=>r[j]).length
  const table=(rows,keys)=>'<table><tr><th>Condition</th><th>Depth</th><th>≥20</th><th>Late wins</th></tr>'+keys.map(k=>{
  const a=rows.filter(r=>r[0]===k)
@@ -403,7 +411,7 @@ $('shoal').onclick=async()=>{
  modal('<small>8.0 · 208 worlds</small><h2>Life on the reef</h2><h3>5,000 generations · 24 seeds</h3>'+table(runs[0],[0,1,2,3,4,5])+
  '<h3>10,000 generations · 32 fresh seeds</h3>'+table(runs[1],[0,5])+
  '<p>Depth is the longest chain of splits where at least two fragments regrew. ≥20 counts worlds reaching the persistence threshold. A late win means intact descendants accumulated more cell-ticks over 600 ticks than their detached copies.</p><div class="records"><button id="firstReef">Standard replay</button><button id="fastReef">Frequent replay</button><button id="confirmReef">Confirmation replay</button></div>'+
- '<h3>Inspect a run</h3><div class="records"><select id="suite" aria-label="Campaign"><option>Initial</option><option>Confirmation</option></select><select id="treatment" aria-label="Condition"></select><select id="trial" aria-label="Seed"></select></div><p id="facts"></p><div class="records"><select aria-label="Time of assay" id="moment"><option value="24">Early</option><option value="35">Late</option><option value="46">Record</option></select><button id="assay">Compare adhesion</button><button id="rebuild">Run to record</button></div><p id="outcome"></p><p>Run to record replaces the active world and checkpoint. If no cycle occurred, it advances to the end. Late records can take time to reconstruct.</p><a href="shoal.csv">Initial CSV</a> · <a href="confirm.csv">Confirmation CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA">Methods</a>')
+ '<details><summary>How much does lifespan matter?</summary><p>All 19 splits in the initial record coincided with a cell disappearing at the age limit. We repeated the initial standard and frequent conditions with varied age limits (32–98) or no age limit. These are separate native experiments.</p><table><tr><th>Limit</th><th>Depth</th><th>≥20</th><th>Gen 5,000</th></tr>'+sensitivity+'</table><p><a href="lifespan.csv">Lifespan data</a> · <a href="losses.csv">Cell loss audit</a></p></details><h3>Inspect a run</h3><div class="records"><select id="suite" aria-label="Campaign"><option>Initial</option><option>Confirmation</option></select><select id="treatment" aria-label="Condition"></select><select id="trial" aria-label="Seed"></select></div><p id="facts"></p><div class="records"><select aria-label="Time of assay" id="moment"><option value="24">Early</option><option value="35">Late</option><option value="46">Record</option></select><button id="assay">Compare adhesion</button><button id="rebuild">Run to record</button></div><p id="outcome"></p><p>Run to record replaces the active world and checkpoint. If no cycle occurred, it advances to the end. Late records can take time to reconstruct.</p><a href="shoal.csv">Initial CSV</a> · <a href="confirm.csv">Confirmation CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA">Methods</a>')
  const subset=()=>runs[$('suite').selectedIndex].filter(r=>r[0]===+$('treatment').value)
  const chosen=()=>subset()[$('trial').selectedIndex]
  const refresh=()=>{
