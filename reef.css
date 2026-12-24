@@ -52,3 +52,5 @@ dialog p{font-size:14px}
 .records button,.records select{font-size:13px}
 #frames{max-height:120px;overflow:auto}
 @media(max-width:1010px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}header button{padding:7px}}
+@media(max-width:1180px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}header button{padding:7px}}
+#panel9{max-width:100%}

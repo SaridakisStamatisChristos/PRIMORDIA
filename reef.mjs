@@ -126,7 +126,7 @@ function show(){
  $('pores').disabled=!!(a[16]&65536)
  $('pulse').textContent=a[16]&65536?'Drainage disabled':('Drain in '+rest+' ticks · '+period+' tick interval')
  $('pulse').classList.toggle('high',rest<=3)
- $('mechanics').innerHTML=lines({'Drain events':pulses,'Lost to pores':lost,'Supported exposures':held,'Group mergers':merges})
+ $('mechanics').innerHTML=lines({'Drain events':pulses,'Lost to pores':lost,'Supported exposures':held,'Group mergers':merges,'Loss-free splits':a[11576],'Loss-free cycles':a[11577],'Best loss-free chain':a[11578]+' / 20'})
  }
  const modern=!!(a[16]&1024)
  $('study').hidden=!modern
@@ -147,7 +147,7 @@ function show(){
 
  if(!a[1])pause()
  $('status').textContent=(!a[1]?'Extinct':playing?'Live':'Paused')+' · '+(gl?'WebGL2':'Canvas')+(edited?' · edited':'')
- $('name').textContent=watch?'Family 30':(reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
+ $('name').textContent=watch?'Family 30':(a[16]&4194304?'Pulse ':reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
  $('clock').textContent='Tick '+a[0].toLocaleString('en-US')
  $('total').textContent=a[1];$('living').textContent=a[17]+' groups'
  $('gen').textContent='Peak gen '+a[2]
@@ -201,7 +201,7 @@ canvas.onclick=e=>{
 $('save').onclick=()=>{core.save();saved={history:history.slice(),watch,edited};$('load').disabled=false;$('detail').textContent='Checkpoint saved for this tab until restart or reload.'}
 $('load').onclick=()=>{core.restore();history=saved.history.slice();watch=saved.watch;edited=saved.edited;pause();show()}
 function modal(html){$('content').innerHTML=html;$('modal').showModal()}
-$('info').onclick=()=>modal(`<h2>Shoal guide</h2><p>Coral rings show the next drainage openings. A cell over an opening needs a strong enough path through bonds to solid ground. Transmitted load strains joints. A moving cell may enter or leave a pore before drainage.</p>
+$('info').onclick=()=>modal(`<h2>Pulse guide</h2><p>Cells can inherit a response that strengthens or weakens existing bonds as energy changes. In the starting world, age alone cannot kill a cell. Loss-free cycles require all parent cells to survive the split and at least two fragments to regrow. Later losses are possible. Use 9.0 results to compare matched worlds.</p><p>Coral rings show the next drainage openings. A cell over an opening needs a strong enough path through bonds to solid ground. Transmitted load strains joints. A moving cell may enter or leave a pore before drainage.</p>
 <p>Birth adhesion can evolve independently of contact with unrelated cells. No cycle count changes survival. Choose 8.0 results for the controls, early and late comparisons and recorded splits.</p><h3>Mosaic habitats</h3><p>Four connected zones adjust light, minerals and oxygen. Cells spend minerals to fill B and use light to fill A. One unit of each powers a reaction. A cell can make both, or trade through a bond if both endpoints open their channels. No group earns a reward.</p>
 <p>Select Pool A, Pool B or Developmental mark to map local differences. A mark can change metabolism and steer the next division along an inherited axis. Inspect under Selection shows how adhesion changes across 100-tick windows.</p><p>Max runs small batches and yields to your browser between frames. The live rate measures simulation ticks per second. +10,000 stops at the requested tick unless you pause, change speed or the population dies out. Long runs lets you reconstruct an archived checkpoint. Starting one clears the current world and checkpoint.</p>
 <p>Grey stones mark rock. Gold stones show a cell gripping rock. Grip resists drift through physical links. During a surge the downstream boundary opens and cells can be swept out. Sediment arrives upstream. A cell can release carbon from sediment at an energy cost, and any nearby cell can use it.</p>
@@ -222,10 +222,19 @@ $('research').onclick=async()=>{
  }).join('')+'</table><p>Pairs count events. Depth tracks successive cycles along a branch. Neither measures fitness alone.</p><a href="campaign.csv">5.0 CSV</a> · <a href="reference.csv">4.0 CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods</a>')
 }
 const params=new URLSearchParams(location.search)
+const pulseMask=k=>33920+(k>=6?4194304:0)+(k%6>=3?524288:0)+k%3*1048576
+const pulseName=k=>(k>=6?'Pulse':'Shoal')+' · '+['fixed','varied','uncapped'][k%3]+' · '+(k%6>=3?10:16)+' ticks'
+for(let k=11;k>=0;k--){
+ if(k===0||k===3)continue
+ $('mask').prepend(new Option(pulseName(k),pulseMask(k)))
+}
 const cycle=params.has('cycles')
 const legacy=params.has('world')||params.has('tide')
 const is7=params.has('mosaic')
-start(cycle?6047:(Number(params.get('shoal')||params.get('mosaic')||params.get('world'))>>>0)||(legacy?8101:is7?9101:10119),cycle?0:legacy?(params.has('tide')?128:0):is7?1152:params.has('fast')?558208:33920,cycle)
+const archived=cycle||legacy||is7||['shoal','fast','record8'].some(k=>params.has(k))
+const condition=Number(params.get('panel')??8)
+if(!archived)start(Number(params.get('pulse'))>>>0||11009,pulseMask(Number.isInteger(condition)&&condition>=0&&condition<12?condition:8))
+else start(cycle?6047:(Number(params.get('shoal')||params.get('mosaic')||params.get('world'))>>>0)||(legacy?8101:is7?9101:10119),cycle?0:legacy?(params.has('tide')?128:0):is7?1152:params.has('fast')?558208:33920,cycle)
 $('pores').onclick=()=>{
  mapOpen=!mapOpen;$('pores').setAttribute('aria-pressed',String(mapOpen));show()
 }
@@ -315,7 +324,7 @@ async function story(file='chain'){
  const result=await (await fetch('./'+file+'.json')).json()
  const chain=result.chain||result
  const missing=result.chain?(await csvRows('losses')).filter(r=>r[0]===result.seed):[]
- const heading=result.chain?'Seed '+result.seed+' · '+(result.panel===5?'frequent':'standard')+' drainage':'Seed 8132 · frequent tides'
+ const heading=result.chain?'Seed '+result.seed+' · '+(result.panel%6>=3?'frequent':'standard')+' drainage':'Seed 8132 · frequent tides'
  panel('<small>'+heading+'</small><h2>Family '+chain[0].family+' · '+chain.length+' cycles</h2><div id="frames">'+chain.map(e=>'<button>'+e.depth+'</button>').join('')+'</div><canvas id="story" width="610" height="300"></canvas><div id="phase"><button>Before</button><button>Split</button><button>Regrowth</button></div><p id="caption"></p><p>Gold follows the next parent where known. Each cycle uses a fixed camera across its three recorded frames. Only qualifying fragments are shown after the split. The persistence target is 20 cycles.</p><p id="lossNote"></p>')
  let i=0,phase=2
  function render(){
@@ -334,7 +343,7 @@ async function story(file='chain'){
    ctx.fillStyle='#153338';ctx.beginPath();ctx.arc(x-.06,y-.04,.135,0,Math.PI*2);ctx.fill()
   }
   const losses=missing.filter(r=>r[1]===e.depth)
-  $('lossNote').textContent=losses.length?'Red in Before marks cells lost at this split. Ages on the previous tick were '+losses.map(r=>r[5]).join(', ')+'. The age limit is 65. Other hazards can occur on the same tick.':''
+  $('lossNote').textContent=e.intact?'All '+e.frames[0].length+' parent cells survived the split. Checked by cell ID.':losses.length?'Red in Before marks cells lost at this split. Ages on the previous tick were '+losses.map(r=>r[5]).join(', ')+'. The age limit is 65. Other hazards can occur on the same tick.':''
   $('caption').textContent='Cycle '+e.depth+' · tick '+[e.split-1,e.split,e.tick][phase]+' · '+frame.length+' cells · '+(phase?e.pieces.map(id=>'#'+id+' ('+frame.filter(c=>c[1]===id).length+')').join(' · '):'parent #'+e.parent)
   for(const [name,n] of [['frames',i],['phase',phase]])Array.from($(name).children).forEach((el,j)=>el.classList.toggle('on',j===n))
  }
@@ -438,3 +447,46 @@ $('shoal').onclick=async()=>{
  reset()
 }
 if(params.has('record8'))topRecord()
+
+$('pulse9').onclick=async()=>{
+ const rows=await csvRows('pulse')
+ const panels=Array.from({length:12},(_,i)=>rows.filter(r=>r[0]===i))
+ const table=panels.map((runs,k)=>{
+  const depths=runs.map(r=>r[12]).sort((a,b)=>a-b)
+  return '<tr><td>'+pulseName(k)+'</td><td>'+runs.reduce((sum,r)=>sum+r[11],0).toLocaleString('en-US')+'</td><td>'+(depths[5]+depths[6])/2+'</td><td>'+depths[11]+'</td></tr>'
+ }).join('')
+ panel(`<small>9.0 · Pulse</small><h2>Can a group split without losing cells?</h2>
+ <p>Every parent cell survived the split in 96,004 of 731,978 regrowth cycles. The longest loss-free chain reached 8 of 20. Both bond rules reached 8. With age limits removed, the best reached 7.</p>
+ <div class="records"><button id="baseStory">Shoal · 8</button><button id="newStory">Pulse · 8</button><button id="freeStory">Uncapped · 7</button></div>
+ <h3>Inspect a world</h3><div class="records"><select id="panel9" aria-label="Experiment">${panels.map((_,k)=>'<option value="'+k+'">'+pulseName(k)+'</option>').join('')}</select>
+ <select id="seed9" aria-label="World seed"></select></div>
+ <p id="facts9"></p><div class="records"><button id="jump9">Run to record</button><button id="compare9">Compare adhesion</button></div>
+ <p>Run to record replaces the active world and checkpoint. The comparison follows the first qualifying fragment at the record for 600 ticks.</p>
+ <h3>12 seeds per condition · 180,000 ticks each</h3>
+ <p>Pulse allows an inherited response to energy. Shoal keeps the original bonds. The interval gives ticks between drainage events. All columns count only loss-free cycles. Median and best refer to chain depth.</p>
+ <table><tr><th>Condition</th><th>Cycles</th><th>Median</th><th>Best</th></tr>${table}</table>
+ <p><a href="pulse.csv">Raw data</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods</a></p>`)
+ const group=() => panels[+$('panel9').value]
+ const chosen=() => group()[$('seed9').selectedIndex]
+ function refresh(){
+  const r=chosen()
+  $('facts9').textContent='Depth '+r[9]+' overall · '+r[12]+' loss-free · '+r[11]+' loss-free cycles. '+(r[14]?'At tick '+r[14]+', group '+r[15]+' scored '+r[17]+' cell-ticks intact and '+r[21]+' detached.':'No qualifying fragment.')
+  $('compare9').disabled=!r[14]
+ }
+ function reset(){
+  const a=group()
+  $('seed9').innerHTML=a.map(r=>'<option>'+r[1]+'</option>').join('')
+  $('seed9').selectedIndex=a.indexOf(a.reduce((x,y)=>x[12]>=y[12]?x:y))
+  refresh()
+ }
+ $('panel9').value='8'
+ $('panel9').onchange=reset
+ $('seed9').onchange=refresh
+ reset()
+ $('jump9').onclick=()=>{const r=chosen();$('modal').close();start(r[1],r[2]);seek(r[14]||r[3])}
+ $('compare9').onclick=()=>{const r=chosen();testGroup({seed:r[1],mask:r[2],tick:r[14],body:r[15]})}
+ $('baseStory').onclick=()=>story('pulse')
+ $('newStory').onclick=()=>story('response')
+ $('freeStory').onclick=()=>story('free')
+}
+if(params.has('record9'))story(params.get('record9')==='free'?'free':params.get('record9')==='response'?'response':'pulse')

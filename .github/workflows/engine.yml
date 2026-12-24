@@ -1,7 +1,7 @@
 name: PRIMORDIA verification
 on:
   push:
-    branches: [feature/primordia-8]
+    branches: [feature/primordia-9]
     paths: ['**.rs','**.mjs','**.html','**.css','**.wasm','.github/workflows/engine.yml','sw.js','**.csv','**.json']
   pull_request:
 permissions:
