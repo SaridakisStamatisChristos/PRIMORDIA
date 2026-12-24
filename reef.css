@@ -58,6 +58,20 @@ dialog p{font-size:14px}
 #labor button{margin-top:9px}
 #key10{font-size:13px;line-height:1.55}
 #arm10{max-width:100%}
-@media(max-width:1510px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}}
+@media(max-width:1680px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}}
 
 #content .bar{flex-wrap:wrap}#pairs th{text-align:left}#content summary{cursor:pointer;color:var(--mint)}
+
+#lab12 .bar{margin:12px 0;flex-wrap:wrap}
+#lab12 details{border-top:1px solid var(--line);padding:12px 0}
+#lab12 select{max-width:100%}
+.legend12{display:flex;gap:18px;margin:12px 0}
+.legend12 span:first-child{color:var(--mint)}
+.legend12 span:last-child{color:#ffbd70}
+#bars12>div{display:grid;grid-template-columns:30px 1fr 44px;gap:3px 8px;align-items:center;margin-bottom:7px;font:12px system-ui}
+#bars12 b{grid-row:span 2;color:var(--muted)}
+#bars12 i{background:var(--mint);display:block;height:7px;border-radius:4px}
+#bars12 div:nth-of-type(2)>i{background:#ffbd70}
+#bars12 span{text-align:right}
+#grid12{width:100%;border-radius:8px}
+#frame12{flex:1;min-width:100px;padding:0;accent-color:var(--mint)}

@@ -153,7 +153,7 @@ function show(){
 
  if(!a[1])pause()
  $('status').textContent=(!a[1]?'Extinct':playing?'Live':'Paused')+' · '+(gl?'WebGL2':'Canvas')+(edited?' · edited':'')
- $('name').textContent=watch?'Family 30':(loom?'Loom ':a[16]&4194304?'Pulse ':reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
+ $('name').textContent=watch?'Family 30':(a[16]&402653184?'Basin ':loom?'Loom ':a[16]&4194304?'Pulse ':reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
  $('clock').textContent='Tick '+a[0].toLocaleString('en-US')
  $('total').textContent=a[1];$('living').textContent=a[17]+' groups'
  $('gen').textContent='Peak gen '+a[2]
@@ -239,6 +239,9 @@ for(let k=11;k>=0;k--){
 const loomMask=k=>14713984+[0,16777216,50331648,16779264][k%4]+(k>=4?524288:0)
 const loomName=k=>['Pulse control','Full Loom','No division response','No exchange'][k%4]+' · '+(k>=4?10:16)+' ticks'
 for(let k=7;k>=0;k--)$('mask').prepend(new Option(loomName(k),loomMask(k)))
+for(const [flag,name] of [[268435456,'Even'],[134217728,'Patchy']]){
+ for(const block of [2048,0])$('mask').prepend(new Option('Basin · '+name+(block?' · blocked':''),31491200+flag+block))
+}
 $('activity').onclick=()=>{$('field').selectedIndex=field===11?0:12;$('field').onchange({target:$('field')})}
 const cycle=params.has('cycles')
 const legacy=params.has('world')||params.has('tide')

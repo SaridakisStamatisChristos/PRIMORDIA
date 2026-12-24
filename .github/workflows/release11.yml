@@ -1,7 +1,7 @@
-name: Relay verification
+name: Basin verification
 on:
   push:
-    branches: [feature/primordia-11, main]
+    branches: [feature/primordia-12, main]
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,8 @@ jobs:
       - run: |
           python3 stats11.py
           python3 stats11.py --fresh
-          rustc --edition 2021 -O --test world.rs -o /tmp/tests
+          python3 stats12.py
+          rustc --edition 2021 -O --cfg arena12 --test world.rs -o /tmp/tests
           /tmp/tests
           npm install --no-save playwright-core
           python3 -m http.server 8111 &
