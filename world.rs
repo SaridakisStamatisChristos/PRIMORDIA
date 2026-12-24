@@ -57,6 +57,7 @@ struct Link {
 }
 #[derive(Clone)]
 struct Genome {
+    tuning: [i32; 3],
     response: i32,
     seam: [i32; 2],
     program: [i32; 7],
@@ -69,6 +70,7 @@ struct Genome {
 impl Genome {
     fn plain() -> Self {
         Self {
+            tuning: [0; 3],
             response: 0,
             g: [0; 16],
             seam: [0; 2],
@@ -115,6 +117,8 @@ impl Genome {
 }
 #[derive(Clone)]
 struct Cell {
+    exports: u16,
+    divisions: u16,
     pool: [i32; 2],
     mark: i32,
     axis: i32,
@@ -143,6 +147,7 @@ impl Cell {
             axis: 0,
             source: 0,
             slot: 0,
+            exports: 0, divisions: 0,
             tag: false,
             id,
             root: id,
@@ -190,6 +195,7 @@ impl Cell {
 }
 #[derive(Clone, Default)]
 struct Group {
+    pattern: Pattern,
     intact_depth: u32,
     spans: [usize; 2],
     tips: usize,
@@ -210,6 +216,7 @@ struct Split {
 }
 #[derive(Clone, Default)]
 struct Observer {
+    survey: Survey,
     intact_splits: u32,
     intact_pairs: u32,
     intact_max: u32,
@@ -583,6 +590,12 @@ impl World {
         if self.mask & MOSAIC != 0 {
             self.landscape()
         }
+        if self.mask & LOOM != 0 {
+            for c in self.cells.iter_mut().flatten() {
+                c.exports <<= 1;
+                c.divisions <<= 1;
+            }
+        }
         self.links();
         if self.mask & MOSAIC != 0 {
             self.exchange()
@@ -659,7 +672,7 @@ impl World {
                 continue;
             }
             let life = self.mask & LIFE == 0;
-            let threshold = if life { 105 + c.trait_at(13) / 2 } else { 105 };
+            let threshold = if life { (105 + c.trait_at(13) / 2 + c.tune(self.mask,0)).clamp(73,175) } else { 105 };
             if c.e >= threshold {
                 let dir = if life && self.r.draw(64) < c.trait_at(14).abs() {
                     (c.a + if c.trait_at(14) < 0 { 2 } else { 0 }) % 4
@@ -694,6 +707,13 @@ impl World {
             }
             let p = self.cells[i].as_mut().unwrap();
             let mut dna = p.dna.clone();
+            if self.mask & LOOM != 0 { p.divisions |= 1; }
+            if self.mask & PROGRAM != 0 {
+                for (k,v) in dna.tuning.iter_mut().enumerate() {
+                    let x=mix9(self.uid+1,self.seed ^ (0xd41002b0+k as u32));
+                    if x%100<6 { *v=(*v+((x/100)%25) as i32-12).clamp(-64,64); }
+                }
+            }
             if self.mask & CONFLICT == 0 || p.b == 0 {
                 if self.mask & MOSAIC != 0 {
                     for v in &mut dna.program {
@@ -855,6 +875,7 @@ impl World {
             }
             let mut low = 100;
             let mut high = -100;
+            let mut roles=0;
             b.root = self.cells[v[0]].as_ref().unwrap().root;
             for &i in v {
                 let c = self.cells[i].as_mut().unwrap();
@@ -863,6 +884,11 @@ impl World {
                 }
                 if c.age == 0 && keep {
                     b.young += 1
+                }
+                if self.mask & LOOM != 0 {
+                    // Ignore actions on the tick of a split or merger.
+                    if !keep { c.exports=0; c.divisions=0; }
+                    roles |= c.activity();
                 }
                 c.slot = k;
                 c.body = id;
@@ -876,6 +902,15 @@ impl World {
                 o.oldest = o.oldest.max(b.age);
                 b.mixed = if high - low >= 3 { b.mixed + 1 } else { 0 };
                 o.mixed = o.mixed.max(b.mixed);
+            }
+            if roles==3 && b.age>=5 && b.root!=0 && !b.pattern.seen {
+                b.pattern.seen=true;
+                o.survey.groups+=1;
+                if self.tick>=120000 && o.survey.sample==0 {
+                    o.survey.sample=id;
+                    o.survey.sample_tick=self.tick;
+                }
+                o.survey.update(id,&mut b.pattern,self.tick);
             }
             now.push((id, b));
         }
@@ -944,6 +979,11 @@ impl World {
                     .unwrap();
                 b.depth = depth;
                 b.intact_depth = streak;
+                if f.intact && f.parent.pattern.seen {
+                    o.survey.eligible+=1;
+                    b.pattern.prior=f.parent.pattern.prior+1;
+                    o.survey.update(id,&mut b.pattern,self.tick);
+                }
                 if self.mask & MOSAIC != 0 {
                     self.study.offspring += 1;
                     if b.shape == f.parent.shape
@@ -1011,6 +1051,7 @@ fn digest(w: &World) -> u32 {
         add(w.drainage.lost);
         add(w.drainage.held);
         for c in w.cells.iter().flatten() {
+            if w.mask & PROGRAM != 0 { for v in c.dna.tuning { add(v as u32) } }
             if w.mask & RESPONSIVE != 0 { add(c.dna.response as u32) }
             for v in c.dna.seam {
                 add(v as u32)
@@ -1146,6 +1187,10 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    if args[1] == "loom" {
+        loom(args[2].parse().unwrap(),args[3].parse().unwrap(),args[4].parse().unwrap());
+        return;
+    }
     if args[1] == "pulse" {
         pulse(args[2].parse().unwrap(), args[3].parse().unwrap(), args[4].parse().unwrap());
         return;
@@ -1191,7 +1236,7 @@ mod browser {
     use std::cell::RefCell;
     thread_local! {
     static SEA:RefCell<World>=RefCell::new(World::new(1,0,Genome::plain()));
-    static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;32+N*36+32]);
+    static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;EXTRA+8+N*3]);
     static SAVE:RefCell<Option<World>>=RefCell::new(None);
     }
     #[no_mangle]
@@ -1213,7 +1258,9 @@ mod browser {
         SEA.with(|s| {
             let mut w = s.borrow_mut();
             w.mark(id);
-            w.isolate = cut != 0;
+            w.isolate = cut == 1;
+            w.mask &= !SILENT;
+            if cut==2 { w.mask|=SILENT; }
         })
     }
     #[no_mangle]
@@ -1262,6 +1309,20 @@ mod browser {
                 let o = &w.obs;
                 let mut data = v.borrow_mut();
                 data.fill(0);
+                if w.mask & LOOM != 0 {
+                    let s=&o.survey;
+                    for (i,n) in [s.groups,s.eligible,s.repeats,s.best,s.tick,s.id,s.sample_tick,s.sample].iter().enumerate() {
+                        data[EXTRA+i]=*n as i32;
+                    }
+                    for (i,c) in w.cells.iter().enumerate() {
+                        if let Some(c)=c {
+                            let j=EXTRA+8+i*3;
+                            data[j]=c.activity() as i32;
+                            data[j+1]=c.exports.count_ones() as i32;
+                            data[j+2]=c.divisions.count_ones() as i32;
+                        }
+                    }
+                }
                 let vals = [
                     w.tick,
                     w.alive as u32,
@@ -1463,3 +1524,5 @@ include!("mosaic.rs");
 include!("shoal.rs");
 
 include!("pulse.rs");
+
+include!("loom.rs");

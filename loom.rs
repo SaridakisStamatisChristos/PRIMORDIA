@@ -1,0 +1,110 @@
+// The first flag enables observation only. No lineage statistic enters the dynamics.
+const LOOM: u32 = 1 << 23;
+const PROGRAM: u32 = 1 << 24;
+const NO_GATE: u32 = 1 << 25;
+const SILENT: u32 = 1 << 26;
+const EXTRA: usize = 64 + N*36;
+
+impl Cell {
+    fn tune(&self, mask:u32, k:usize) -> i32 {
+        if mask & PROGRAM == 0 || (self.tag && mask & SILENT != 0)
+            || (k == 0 && mask & NO_GATE != 0) { return 0; }
+        self.dna.tuning[k] * self.mark / 64
+    }
+    fn activity(&self) -> u32 {
+        match (self.exports.count_ones(), self.divisions) {
+            (2.., 0) => 1,
+            (0, 1..) => 2,
+            _ => 0,
+        }
+    }
+}
+
+#[derive(Clone, Default)]
+struct Pattern {
+    seen: bool,
+    prior: u32,
+    counted: bool,
+}
+#[derive(Clone, Default)]
+struct Survey {
+    groups:u32, eligible:u32, repeats:u32, best:u32, tick:u32, id:u32,
+    sample:u32, sample_tick:u32,
+}
+impl Survey {
+    fn update(&mut self, id:u32, p:&mut Pattern, tick:u32) {
+        if p.seen && p.prior>0 && !p.counted {
+            p.counted=true;
+            self.repeats+=1;
+            if p.prior>self.best {
+                self.best=p.prior;
+                self.tick=tick;
+                self.id=id;
+            }
+        }
+    }
+}
+
+#[cfg(not(target_arch="wasm32"))]
+fn loom(panel:usize, seed:u32, ticks:u32) {
+    assert!(panel<8);
+    let mask=REEF|RESPONSIVE|UNCAPPED|LOOM
+        | [0,PROGRAM,PROGRAM|NO_GATE,PROGRAM|NO_SWAP][panel%4]
+        | if panel>=4 { FAST } else { 0 };
+    let mut w=World::new(seed,mask,Genome::plain());
+    let mut assay=vec![0u64;9];
+    while w.tick<ticks && w.alive>0 {
+        w.step();
+        let s=&w.obs.survey;
+        if s.sample_tick==w.tick {
+            assay=vec![w.tick as u64,s.sample as u64,w.obs.prev.iter().find(|x|x.0==s.sample).unwrap().1.size as u64];
+            for silent in [false,true] {
+                let mut q=w.clone();
+                q.mark(s.sample);
+                if silent { q.mask|=SILENT; }
+                let mut total=0;
+                for _ in 0..600 {
+                    q.step();
+                    let n=q.tagged_counts().0;
+                    total+=n;
+                    if n==0 {break}
+                }
+                let (n,g)=q.tagged_counts();
+                assay.extend([total as u64,n as u64,g as u64]);
+            }
+        }
+    }
+    let o=&w.obs;
+    let s=&o.survey;
+    let mut row=vec![panel as u64,seed as u64,mask as u64,w.tick as u64,w.generation as u64,
+        w.alive as u64,w.births as u64,o.paired as u64,o.depth as u64,o.intact_pairs as u64,
+        o.intact_max as u64,s.groups as u64,s.eligible as u64,s.repeats as u64,s.best as u64,
+        s.tick as u64,s.id as u64,digest(&w) as u64,o.intact_tick as u64];
+    row.extend(assay);
+    println!("DATA{}",row.iter().map(u64::to_string).collect::<Vec<_>>().join(","));
+}
+
+#[test]
+fn separate_actions_and_lineage() {
+    let mut c=Cell::new(1,Genome::plain());
+    c.exports=3;
+    assert_eq!(c.activity(),1);
+    c.divisions=1;
+    assert_eq!(c.activity(),0);
+    c.exports=0;
+    assert_eq!(c.activity(),2);
+    c.mark=-32;
+    c.dna.tuning=[32,16,-32];
+    assert_eq!(c.tune(PROGRAM,0),-16);
+    assert_eq!(c.tune(PROGRAM|NO_GATE,0),0);
+    c.tag=true;
+    assert_eq!(c.tune(PROGRAM|SILENT,2),0);
+    let mut s=Survey::default();
+    let mut p=Pattern{seen:true,..Default::default()};
+    s.update(5,&mut p,9);
+    assert_eq!(s.best,0);
+    p.prior=2;
+    s.update(5,&mut p,10);
+    s.update(5,&mut p,11);
+    assert_eq!((s.best,s.repeats,s.tick),(2,1,10));
+}

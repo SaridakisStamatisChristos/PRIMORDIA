@@ -47,7 +47,7 @@ impl Cell {
             return 0;
         }
         let h = habitat(i, mask);
-        let bias = (self.dna.program[0] + self.mem[1] + self.mark / 2).clamp(-48, 48);
+        let bias = (self.dna.program[0] + self.mem[1] + self.mark / 2 + self.tune(mask,2)).clamp(-48, 48);
         let a = ((48 + bias) * [6, 1, 5, 2, 3][h] / 96).min(t[0] / 40);
         let b = ((48 - bias) * [1, 6, 2, 5, 3][h] / 96).min(t[1] / 2);
         t[1] -= b * 2;
@@ -75,6 +75,7 @@ impl World {
             return;
         }
         let mut delta = [[0i32; 2]; N];
+        let mut sent=[false;N];
         for (i, x) in self.cells.iter().enumerate() {
             let Some(a) = x else { continue };
             for d in 0..2 {
@@ -83,11 +84,13 @@ impl World {
                 }
                 let j = near(i, d);
                 let b = self.cells[j].as_ref().unwrap();
-                let valve = |c: &Cell| (c.dna.program[1] + c.mem[3]).clamp(0, 64);
+                let valve = |c: &Cell| (c.dna.program[1] + c.mem[3] + c.tune(self.mask,1)).clamp(0, 64);
                 let conduct = valve(a).min(valve(b));
                 for k in 0..2 {
                     let amount = ((a.pool[k] - b.pool[k]) * conduct / 128)
                         .clamp(-b.pool[k] / 4, a.pool[k] / 4);
+                    if amount>0 { sent[i]=true; }
+                    if amount<0 { sent[j]=true; }
                     delta[i][k] -= amount;
                     delta[j][k] += amount;
                     self.study.flux += amount.unsigned_abs() as u64;
@@ -96,6 +99,7 @@ impl World {
         }
         for (i, x) in self.cells.iter_mut().enumerate() {
             if let Some(c) = x {
+                if self.mask & LOOM != 0 && sent[i] { c.exports|=1; }
                 for k in 0..2 {
                     c.pool[k] += delta[i][k];
                 }
