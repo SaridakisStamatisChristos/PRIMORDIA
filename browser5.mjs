@@ -57,6 +57,7 @@ for(const [width,height] of [[1280,800],[390,844]]){
  await page.click('#load');assert.equal(await page.innerText('#clock'),stamp)
  await page.selectOption('#field',{label:'Oxygen'})
  await page.click('#ocean')
+ assert.match(await page.innerText('#detail'),/birth adhesion/)
  await page.selectOption('#field',{label:'Pool A'})
  await page.click('#mosaic')
  await page.waitForSelector('#peak')

@@ -167,8 +167,8 @@ function show(){
  const t=traits+4*selected
  $('detail').textContent+=' · A/B '+a[t]+'/'+a[t+1]+' · mark '+a[t+2]+' · axis '+['→','↓','←','↑'][a[t+3]]
  }
+ if(loom&&a[p+7])$('detail').textContent+=' · export ticks '+a[13897+3*selected]+' · divisions '+a[13898+3*selected]
  }
- if(loom&&selected>=0&&a[p+7])$('detail').textContent+=' · export ticks '+a[13897+3*selected]+' · divisions '+a[13898+3*selected]
  if(reef&&selected>=0)$('detail').textContent+=' · birth adhesion '+a[13121+2*selected]+(a[13120+2*selected]?' · open at next drain':' · solid at next drain')
  const ctx=$('trend').getContext('2d')
  if(history.at(-1)?.[0]!==a[0])history.push([a[0],a[1]])
