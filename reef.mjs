@@ -74,22 +74,29 @@ function renderer(){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32I,168,16)
+ const uniforms=Object.fromEntries(['selected','field','focus'].map(key=>[key,gl.getUniformLocation(program,key)]))
  const tex=new Int32Array(384*28)
  return a=>{
  for(let i=0;i<384;i++){
- tex.set(a.subarray(32+i*24,56+i*24),i*28)
+ for(let j=0;j<24;j++)tex[28*i+j]=a[32+24*i+j]
  tex[28*i+24]=a[9249+6*i]
  tex[28*i+25]=a[16]&128?a[9248+6*i]:0
  tex[28*i+26]=a[9250+6*i]
  }
- for(const [name,n] of Object.entries({selected,field,focus:watch?(a[0]<2628?6561:a[0]<2693?6604:a[0]<2722?6743:6818):-1}))gl.uniform1i(gl.getUniformLocation(program,name),n)
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32I,168,16,0,gl.RGBA_INTEGER,gl.INT,tex)
+ for(const [name,n] of Object.entries({selected,field,focus:watch?(a[0]<2628?6561:a[0]<2693?6604:a[0]<2722?6743:6818):-1}))gl.uniform1i(uniforms[name],n)
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,168,16,gl.RGBA_INTEGER,gl.INT,tex)
  gl.drawArrays(gl.TRIANGLES,0,3)
  }
 }
 const draw=renderer()
 function lines(o){return Object.entries(o).map(([k,v])=>'<div class="line">'+k+'<b>'+v.toLocaleString('en-US')+'</b></div>').join('')}
-function pause(p=true){playing=!p;$('play').textContent=p?'▶':'Ⅱ';$('play').ariaLabel=p?'Play':'Pause'}
+let target=0, measuredAt=0, measuredTick=0, batch=8
+function pause(p=true){
+ measuredAt=0
+ if(p)target=0
+ $('pace').textContent=p?'Paused':''
+ playing=!p;$('play').textContent=p?'▶':'Ⅱ';$('play').ariaLabel=p?'Play':'Pause'}
 function show(){
  const a=get();draw(a)
  const tide=!!(a[16]&128)
@@ -123,6 +130,7 @@ function show(){
  ctx.strokeStyle='#73f5ce';ctx.lineWidth=3;ctx.stroke()
 }
 function start(seed,mask,replay=false){
+ target=0
  core.init(seed,mask);watch=replay;selected=-1;history=[];edited=false
  $('number').value=seed;$('mask').value=mask;$('load').disabled=true
  $('detail').textContent=watch?'Seed 6047 · Watch for splits at ticks 2628, 2693 and 2722.':'Inspect a site to follow its occupants. Warm colors indicate higher heat or waste. Brighter shades show more of the selected resource.'
@@ -138,19 +146,19 @@ for(const key of ['rate','tool']){
  const buttons=document.querySelectorAll('[data-'+key+']')
  for(const b of buttons)b.onclick=()=>{
  buttons.forEach(x=>x.classList.toggle('on',x===b))
- if(key==='rate'){rate=+b.dataset.rate;watch=false;pause(false)}else tool=+b.dataset.tool
+ if(key==='rate'){target=0;rate=+b.dataset.rate;watch=false;pause(false)}else tool=+b.dataset.tool
  }
 }
 canvas.onclick=e=>{
  const r=canvas.getBoundingClientRect()
  selected=Math.floor((e.clientX-r.left)*24/r.width)+24*Math.floor((e.clientY-r.top)*16/r.height)
- if(tool){core.intervene(selected,tool);watch=false;edited=true}else pause()
+ if(tool){target=0;core.intervene(selected,tool);watch=false;edited=true}else pause()
  show()
 }
 $('save').onclick=()=>{core.save();saved={history:history.slice(),watch,edited};$('load').disabled=false;$('detail').textContent='Checkpoint saved for this tab until restart or reload.'}
 $('load').onclick=()=>{core.restore();history=saved.history.slice();watch=saved.watch;edited=saved.edited;pause();show()}
 function modal(html){$('content').innerHTML=html;$('modal').showModal()}
-$('info').onclick=()=>modal(`<h2>Estuary guide</h2>
+$('info').onclick=()=>modal(`<h2>Estuary guide</h2><p>Max runs small batches and yields to your browser between frames. The live rate measures simulation ticks per second. +10,000 stops at the requested tick unless you pause, change speed or the population dies out. Long runs lets you reconstruct an archived checkpoint. Starting one clears the current world and checkpoint.</p>
 <p>Grey stones mark rock. Gold stones show a cell gripping rock. Grip resists drift through physical links. During a surge the downstream boundary opens and cells can be swept out. Sediment arrives upstream. A cell can release carbon from sediment at an energy cost, and any nearby cell can use it.</p>
 <p>Select a site, then choose Compare adhesion to track that group through two versions of the next 600 ticks. The comparison disables bonding only for the marked cells and their descendants. No other rule changes. The worker leaves your basin and checkpoint intact.</p>
 <p>36 solitary founders begin with identical genes. Each cell gathers resources, consumes carbon and oxygen, and pays for movement, bonds and its regulatory network. Only individual cells divide. Mutation can change what their descendants do.</p>
@@ -172,16 +180,56 @@ const params=new URLSearchParams(location.search)
 const cycle=params.has('cycles')
 start(cycle?6047:(Number(params.get('world'))>>>0)||8101,cycle||params.has('world')&&!params.has('tide')?0:128,cycle)
 let last=0
+function seek(tick){
+ if(!get()[1])return
+ watch=false;target=tick;pause(false)
+}
+$('skip').onclick=()=>seek(get()[0]+10000)
 function frame(t){
- if(playing&&!$('modal').open&&t-last>=(watch?125:65)){
- last=t;core.run(watch?1:rate)
- if(watch&&get()[0]>=2726)pause()
- show()
- }
+ if(playing&&!$('modal').open&&!document.hidden){
+  if(!watch&&(rate===0||target)){
+   // Measure each short batch instead of extrapolating from device type.
+   const end=performance.now()+8
+   let remaining=target?target-get()[0]:Infinity
+   do{
+    const n=Math.min(remaining,batch)
+    const begin=performance.now()
+    core.run(n)
+    const elapsed=performance.now()-begin
+    remaining-=n
+    batch=Math.max(1,Math.min(128,Math.ceil(n*1.5/Math.max(.05,elapsed)),batch*2))
+   }while(remaining>0&&performance.now()<end)
+   if(remaining<=0){pause();show();last=t}
+   else if(t-last>=65){show();last=t}
+  }else if(t-last>=(watch?125:65)){
+   last=t;core.run(watch?1:rate)
+   if(watch&&get()[0]>=2726)pause()
+   show()
+  }
+  if(playing&&(!measuredAt||t-measuredAt>=500)){
+   const tick=get()[0]
+   if(measuredAt)$('pace').textContent=Math.round(1000*(tick-measuredTick)/(t-measuredAt)).toLocaleString('en-US')+' ticks/s'+(target?' · '+Math.max(0,target-tick).toLocaleString('en-US')+' left':'')
+   measuredTick=tick;measuredAt=t
+  }
+ }else measuredAt=0
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 
+$('extended').onclick=async()=>{
+ const rows=(await (await fetch('./extended.csv')).text()).trim().split('\n').slice(1).map(s=>s.split(',').map(Number))
+ const names=['Calm','Periodic','Frequent']
+ modal('<small>36 worlds · 5,000 generations</small><h2>Long runs</h2><table><tr><th>Water</th><th>Cycles</th><th>Depth</th><th>Intact wins</th></tr>'+
+ names.map((name,i)=>{
+ const a=rows.filter(x=>x[0]===i*2)
+ return '<tr><td>'+name+'</td><td>'+a.reduce((n,x)=>n+x[12],0)+'</td><td>'+Math.max(...a.map(x=>x[13]))+'</td><td>'+a.filter(x=>x[19]>x[23]).length+' / '+a.length+'</td></tr>'
+ }).join('')+'</table><p>All 36 worlds reached the target. No branch met the 20-cycle threshold. Intact wins count groups with more descendant cell-ticks over 600 ticks than their detached copies.</p><h3>Reconstruct a record</h3><p>Jump to the first occurrence of this world’s deepest chain. This replaces your world and its checkpoint.</p><select id="pick" aria-label="Archived world">'+rows.map((r,i)=>'<option value="'+i+'">'+names[r[0]/2]+' · '+r[1]+' · depth '+r[13]+'</option>').join('')+'</select> <button class="primary" id="jump">Run to record</button><p><a href="extended.csv">36 records</a> · <a href="speed.csv">WASM benchmarks</a></p>')
+ $('pick').value='13'
+ $('jump').onclick=()=>{
+  const r=rows[+$('pick').value]
+  $('modal').close();start(r[1],r[2]);seek(r[14])
+ }
+}
 let worker
 $('modal').addEventListener('close',()=>worker?.terminate())
 function panel(html){

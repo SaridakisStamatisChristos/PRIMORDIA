@@ -33,3 +33,7 @@ dialog{width:min(680px,95vw)}
 dialog h2{font-size:21px;margin:6px 0 16px}
 dialog p{font-size:14px}
 @media(max-width:700px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}header a{margin-right:auto}header button{padding:7px}.fork{align-items:center}#hint{font-size:12px}}
+.speed{margin-top:12px;flex-wrap:wrap}
+#pace{color:var(--mint);font-size:12px;font-variant-numeric:tabular-nums}
+#pick{max-width:100%;margin-bottom:8px}
+@media(max-width:540px){section>.bar:first-child{flex-wrap:wrap}.rates{width:100%}.rates button{flex:1}#pace{order:3;flex-basis:100%}}

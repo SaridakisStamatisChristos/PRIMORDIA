@@ -1,7 +1,7 @@
 name: Check campaign driver
 on:
   push:
-    branches: [feature/primordia-6]
+    branches: [feature/primordia-6-1]
     paths: ['reproduce.py','.github/workflows/reproduce.yml']
   pull_request:
     paths: ['reproduce.py','.github/workflows/reproduce.yml']
@@ -18,3 +18,4 @@ jobs:
           python3 reproduce.py --panels H --seed 6047
           python3 reproduce.py --panels N --seed 8132
           python3 reproduce.py --panels N --seed 8132
+          python3 reproduce.py --panels Q --seed 8202

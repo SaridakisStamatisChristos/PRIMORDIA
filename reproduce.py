@@ -8,13 +8,13 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 SOURCES = ['baseline.mjs','core.wasm','engine.mjs','multicell.mjs','evolution.mjs',
-           'observe.mjs','world.rs','tide.rs','estuary.csv','reference.csv','campaign.csv']
+           'observe.mjs','world.rs','tide.rs','extended.csv','estuary.csv','reference.csv','campaign.csv']
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--panels', default='ABCDEFGHIJKLMNO')
+    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQR')
     parser.add_argument('--seed', type=int)
     args = parser.parse_args()
     version = hashlib.sha256()
@@ -25,7 +25,7 @@ def main():
     exe = cache / 'world'
     subprocess.run(['rustc','--edition','2021','-O','world.rs','-o',exe], cwd=ROOT,check=True)
     tasks = []
-    for path in ['reference.csv','campaign.csv','estuary.csv']:
+    for path in ['reference.csv','campaign.csv','estuary.csv','extended.csv']:
         with (ROOT / path).open() as f:
             data = csv.reader(f)
             next(data)
@@ -34,6 +34,10 @@ def main():
                     seed = int(row[0])
                     panel = 'A'
                     command = ['node','baseline.mjs',str(seed)]
+                elif path == 'extended.csv':
+                    p, seed = map(int,row[:2])
+                    panel = chr(80+p//2)
+                    command = [exe,'long',str(p),str(seed),str(seed)]
                 elif path == 'estuary.csv':
                     p, seed = map(int,row[:2])
                     panel = chr(74+p)
