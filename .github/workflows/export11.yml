@@ -1,0 +1,20 @@
+name: Export second page of Relay trials
+on:
+  push:
+    branches: [feature/primordia-11]
+    paths: ['.github/workflows/export11.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [15033,15053]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          python3 fitness11.py
+          rustc --edition 2021 -O world.rs
+          start=${{ matrix.seed }}
+          seq "$start" "$((start+1))" | xargs -P 2 -I@ ./world relay @
