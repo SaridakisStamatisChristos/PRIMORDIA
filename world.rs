@@ -1249,6 +1249,26 @@ mod browser {
     static SAVE:RefCell<Option<World>>=RefCell::new(None);
     }
     #[no_mangle]
+    pub extern "C" fn start_basin(seed:u32,mode:usize,side:usize)->u32 {
+        if mode>=4 || side>1 {return 0}
+        SEA.with(|s| {
+            let pair=s.borrow().relay_pair();
+            if let Some((a,b))=pair {
+                let flags=[EVEN12,PATCH12,EVEN12|NO_SWAP,PATCH12|NO_SWAP][mode];
+                let q=start12(&s.borrow(),[a,b],mix9(seed,812),RELAY|flags,side);
+                *s.borrow_mut()=q;
+                1
+            } else {0}
+        })
+    }
+    #[no_mangle]
+    pub extern "C" fn transfer_basin(seed:u32,round:u32) {
+        SEA.with(|s| {
+            let next=passage12(&s.borrow(),mix9(seed,round+812));
+            *s.borrow_mut()=next;
+        })
+    }
+    #[no_mangle]
     pub extern "C" fn init(seed: u32, mask: u32) {
         SEA.with(|s| *s.borrow_mut() = World::new(seed, mask, Genome::plain()));
         SAVE.with(|s| *s.borrow_mut() = None)
@@ -1549,5 +1569,5 @@ include!("loom.rs");
 
 include!("relay.rs");
 
-#[cfg(arena12)]
+#[cfg(any(arena12,target_arch="wasm32"))]
 include!("arena12.rs");

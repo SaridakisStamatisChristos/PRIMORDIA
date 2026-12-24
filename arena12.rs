@@ -49,6 +49,7 @@ fn passage12(w:&World,seed:u32)->World {
     q
 }
 
+#[cfg(not(target_arch="wasm32"))]
 fn contest12(mut q:World, seed:u32, mode:u32, side:usize) {
     for round in 1..=8 {
         let mut counts=[0u32;11];
@@ -77,6 +78,7 @@ fn contest12(mut q:World, seed:u32, mode:u32, side:usize) {
     }
 }
 
+#[cfg(not(target_arch="wasm32"))]
 fn arena12(seed:u32) {
     let mut w=World::new(seed,RELAY,Genome::plain());
     while w.alive>0 && w.tick<80000 {

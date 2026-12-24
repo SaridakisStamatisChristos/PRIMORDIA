@@ -1,0 +1,16 @@
+name: Basin browser engine
+on:
+  push:
+    branches: [feature/primordia-12]
+    paths: ['.github/workflows/wasm12.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/basin.wasm
+          base64 -w 3000 /tmp/basin.wasm | sed 's/^/BIN12/'
