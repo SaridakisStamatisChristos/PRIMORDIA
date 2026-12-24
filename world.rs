@@ -57,6 +57,7 @@ struct Link {
 }
 #[derive(Clone)]
 struct Genome {
+ program:[i32;7],
     grip: i32,
     enzyme: i32,
     recognition: i32,
@@ -67,7 +68,7 @@ impl Genome {
     fn plain() -> Self {
         Self {
             g: [0; 16],
-            grip: 0,
+            program:[0;7],grip: 0,
             enzyme: 0,
             recognition: 0,
             net: vec![],
@@ -109,6 +110,7 @@ impl Genome {
 }
 #[derive(Clone)]
 struct Cell {
+ pool:[i32;2],mark:i32,axis:i32,source:usize,
     slot: usize,
     tag: bool,
     id: u32,
@@ -128,7 +130,7 @@ struct Cell {
 impl Cell {
     fn new(id: u32, dna: Genome) -> Self {
         Self {
-            slot: 0,
+            pool:[0;2],mark:0,axis:0,source:0,slot: 0,
             tag: false,
             id,
             root: id,
@@ -176,6 +178,7 @@ impl Cell {
 }
 #[derive(Clone, Default)]
 struct Group {
+ spans:[usize;2], tips:usize,
     age: u32,
     size: usize,
     depth: u32,
@@ -214,6 +217,7 @@ struct Observer {
 }
 #[derive(Clone)]
 struct World {
+ study:Study,
     silt: [i32; N],
     washed: u32,
     released: u32,
@@ -259,6 +263,7 @@ impl Components {
 impl World {
     fn new(seed: u32, mask: u32, genome: Genome) -> Self {
         let mut w = World {
+ study:Study::default(),
             silt: [28; N],
             washed: 0,
             released: 0,
@@ -514,7 +519,10 @@ impl World {
                     c.stress = (c.stress + 8 + if storm { 28 } else { 0 }).min(90)
                 }
             } else {
-                if group.len() == 1 {
+                if self.mask&MOSAIC!=0{
+ self.study.crossings+=group.iter().filter(|&&i|region(i)!=region(near(i,d))).count() as u64;
+ }
+ if group.len() == 1 {
                     let i = group[0];
                     self.cells[near(i, d)] = self.cells[i].take();
                     continue;
@@ -540,7 +548,9 @@ impl World {
         if self.mask & ESTUARY != 0 {
             self.water()
         }
-        self.links();
+        if self.mask&MOSAIC!=0{self.landscape()}
+ self.links();
+ if self.mask&MOSAIC!=0{self.exchange()}
         self.motion();
         let offset = self.r.draw(N as u32) as usize;
         let mut births = vec![];
@@ -552,6 +562,13 @@ impl World {
             let t = &mut self.grid[i];
             c.age += 1;
             c.regulate(*t);
+ let mut extra=0;
+ if self.mask&MOSAIC!=0{
+ c.develop(self.mask);
+ let used=c.provisions(i,self.mask,t);
+ self.study.converted+=used as u64;
+ if self.mask&NO_PATH==0{extra=2*used-1-c.dna.program[1].max(0)/24}
+ }
             let fixed = (5 + c.trait_at(8) / 10).clamp(0, 10);
             let gather = (3 + c.trait_at(9) / 10).clamp(0, 9);
             let burn = (5 + c.trait_at(10) / 10).clamp(0, 10);
@@ -579,7 +596,7 @@ impl World {
                     + (c.dna.net.len() as i32 + 1) / 2
                     + (t[4] - 112 - c.trait_at(12)).abs() / 38
                     + t[3] / 48;
-            c.e = (c.e + respiration * 3 - upkeep).min(190);
+            c.e = (c.e + respiration * 3 - upkeep + extra).min(190);
             c.stress =
                 (c.stress * 2 / 3 + c.b.count_ones() as i32 + (c.trait_at(3).abs() / 8)).min(90);
             if self.r.draw(12) == 0 {
@@ -597,7 +614,13 @@ impl World {
                 } else {
                     self.r.draw(4)
                 };
-                births.push((i, dir as usize))
+                let mut dir=dir;
+ if self.mask&MOSAIC!=0 {
+ let draw=self.r.draw(64);
+ let orient=c.dna.program[5]+c.mark/2;
+ if self.mask&RESET_MARK==0&&draw<orient.abs(){dir=(c.axis+if orient<0{2}else{0})%4}
+ }
+ births.push((i, dir as usize))
             }
         }
         for (i, d) in births {
@@ -618,7 +641,10 @@ impl World {
             let p = self.cells[i].as_mut().unwrap();
             let mut dna = p.dna.clone();
             if self.mask & CONFLICT == 0 || p.b == 0 {
-                dna.edit(&mut self.r, mate.as_ref(), self.mask & REG == 0);
+                if self.mask&MOSAIC!=0{
+ for v in &mut dna.program{if self.r.draw(100)<5{*v=(*v+self.r.draw(25)-12).clamp(-64,64)}}
+ }
+ dna.edit(&mut self.r, mate.as_ref(), self.mask & REG == 0);
                 if self.mask & ESTUARY != 0 {
                     for gene in [&mut dna.grip, &mut dna.enzyme, &mut dna.recognition] {
                         if self.r.draw(100) < 5 {
@@ -630,7 +656,17 @@ impl World {
             self.uid += 1;
             self.births += 1;
             let mut c = Cell::new(self.uid, dna);
-            c.tag = p.tag;
+            if self.mask&MOSAIC!=0{
+ c.source=p.source;
+ for k in 0..2{c.pool[k]=p.pool[k]/2;p.pool[k]-=c.pool[k]}
+ if self.mask&RESET_MARK==0{
+ let bias=p.dna.program[6];
+ c.mark=(p.mark*3/4+bias/2).clamp(-64,64);
+ p.mark=(p.mark*3/4-bias/2).clamp(-64,64);
+ c.axis=(d as i32+bias/16).rem_euclid(4);
+ }
+ }
+ c.tag = p.tag;
             c.root = p.root;
             c.gen = p.gen + 1;
             c.a = d as i32;
@@ -656,6 +692,7 @@ impl World {
             self.cells[j] = Some(c);
         }
         self.observe();
+ if self.mask&MOSAIC!=0{self.census_window()}
     }
     fn observe(&mut self) {
         let groups = self.components();
@@ -724,6 +761,13 @@ impl World {
             b.age += 1;
             b.size = v.len();
             b.shape = 0;
+ if self.mask&MOSAIC!=0{
+ let (mut x0,mut x1,mut y0,mut y1)=(W,0,H,0);
+ b.tips=0;
+ for &i in v{x0=x0.min(i%W);x1=x1.max(i%W);y0=y0.min(i/W);y1=y1.max(i/W);
+ b.tips+=usize::from(self.cells[i].as_ref().unwrap().b.count_ones()==1)}
+ b.spans=[x1-x0,y1-y0];b.spans.sort_unstable();
+ }
             let mut low = 100;
             let mut high = -100;
             b.root = self.cells[v[0]].as_ref().unwrap().root;
@@ -789,7 +833,11 @@ impl World {
                 }
                 continue;
             }
-            o.paired += 1;
+            if self.mask&MOSAIC!=0{
+ self.study.levels[f.parent.depth.min(3) as usize]+=1;
+ if f.parent.depth>0{self.study.recurrent+=1}
+ }
+ o.paired += 1;
             let depth = f.parent.depth + 1;
             for &(id, n) in &grown {
                 let b = now
@@ -798,6 +846,10 @@ impl World {
                     .map(|x| &mut x.1)
                     .unwrap();
                 b.depth = depth;
+ if self.mask&MOSAIC!=0{
+ self.study.offspring+=1;
+ if b.shape==f.parent.shape&&b.size==f.parent.size&&b.spans==f.parent.spans&&b.tips==f.parent.tips{self.study.repeat+=1}
+ }
                 if n == 1 {
                     o.singles += 1
                 }
@@ -851,7 +903,11 @@ fn digest(w: &World) -> u32 {
     ] {
         add(a)
     }
-    if w.mask & ESTUARY != 0 {
+    if w.mask&MOSAIC!=0{
+ for c in w.cells.iter().flatten(){
+ for x in c.dna.program.into_iter().chain(c.pool).chain([c.axis,c.mark]){add(x as u32)}
+ }}
+ if w.mask & ESTUARY != 0 {
         add(w.washed);
         add(w.released);
         for &s in &w.silt {
@@ -967,7 +1023,11 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
-    if args[1] == "tide" || args[1] == "long" {
+    if args[1]=="mosaic"{
+ for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap(){mosaic(args[2].parse().unwrap(),seed)}
+ return
+ }
+ if args[1] == "tide" || args[1] == "long" {
         for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap() {
             estuary(
                 args[2].parse().unwrap(),
@@ -996,7 +1056,7 @@ mod browser {
     use std::cell::RefCell;
     thread_local! {
     static SEA:RefCell<World>=RefCell::new(World::new(1,0,Genome::plain()));
-    static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;32+N*30]);
+    static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;32+N*34+32]);
     static SAVE:RefCell<Option<World>>=RefCell::new(None);
     }
     #[no_mangle]
@@ -1091,7 +1151,16 @@ mod browser {
                 for (i, x) in vals.iter().enumerate() {
                     data[i] = *x as i32
                 }
-                data[26] = w.washed as i32;
+                let at=32+N*30;
+ let s=&w.study;
+ let fields=[s.flux as u32,s.converted as u32,s.crossings as u32,s.offspring,s.repeat,s.recurrent,s.windows];
+ for (k,v) in fields.iter().enumerate(){data[at+k]=*v as i32}
+ for k in 0..4{
+ data[at+7+k]=s.levels[k] as i32;
+ data[at+11+k]=(s.sums[k]*1000000./s.windows.max(1) as f64).round() as i32;
+ data[at+15+k]=(s.last[k]*1000000.).round() as i32;
+ }
+ data[26] = w.washed as i32;
                 data[27] = w.released as i32;
                 data[28] = i32::from(w.surge());
                 let (tagged, clusters) = w.tagged_counts();
@@ -1108,7 +1177,9 @@ mod browser {
                     data[base] = i32::from(rock(i, w.seed));
                     data[base + 1] = w.silt[i];
                     if let Some(c) = &w.cells[i] {
-                        data[base + 2] = i32::from(w.anchors(i));
+                        let u=at+32+4*i;
+ data[u..u+4].copy_from_slice(&[c.pool[0],c.pool[1],c.mark,c.axis]);
+ data[base + 2] = i32::from(w.anchors(i));
                         data[base + 3] = i32::from(c.tag);
                         data[base + 4] = c.dna.grip;
                         data[base + 5] = c.dna.enzyme;
@@ -1217,3 +1288,5 @@ mod tests {
 }
 
 include!("tide.rs");
+
+include!("mosaic.rs");
