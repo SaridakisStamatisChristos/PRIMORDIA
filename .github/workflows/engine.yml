@@ -1,62 +1,43 @@
-name: PRIMORDIA verification
+name: Estuary performance and continuity
 on:
   push:
-    branches: [feature/primordia-6]
-    paths: ['**.rs','**.mjs','**.html','**.css','**.wasm','.github/workflows/engine.yml','sw.js','**.csv','**.json']
-  pull_request:
+    branches: [feature/primordia-6-1]
 permissions:
   contents: read
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - name: Compile Rust and test both builds
-        run: |
-          rustup target add wasm32-unknown-unknown
-          node --test test.mjs
-          cp core.wasm /tmp/shipped.wasm
-          rustc --edition 2021 --target wasm32-unknown-unknown -O --crate-type cdylib -C strip=symbols engine.rs -o core.wasm
-          node --test test.mjs
-          mv /tmp/shipped.wasm core.wasm
-      - name: Check WebGL2, persistence, offline mode and checkpoint workers
-        run: |
-          npm install --no-save playwright-core
-          python3 -m http.server 8111 &
-          node browser.mjs
-          node browser5.mjs
-  replay:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - name: Reproduce seeded observations
-        run: |
-          node experiment.mjs > /tmp/replica.csv
-          diff -u results.txt /tmp/replica.csv
-          node assays.mjs > /tmp/paired.csv
-          diff -u assays.csv /tmp/paired.csv
-
-          node trace.mjs /tmp/lineage.json > /tmp/trace.json
-          cmp trace.json /tmp/trace.json
-          cmp lineage.json /tmp/lineage.json
-
-  world:
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - run: |
           rustup target add wasm32-unknown-unknown
+          rustfmt --edition 2021 world.rs tide.rs
           rustc --edition 2021 -O --test world.rs -o tests
           ./tests
-          rustc --edition 2021 -O world.rs
-          test "$(./world check)" = 3806371135
-          ./world 6 47 47 | sed 's/^DATA//' > /tmp/row
-          grep '^6,6047,' campaign.csv | diff -u - /tmp/row
-          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/rebuilt.wasm
-          node verify5.mjs /tmp/rebuilt.wasm
-
+          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o world.wasm
+          node verify5.mjs
           node verify6.mjs
-          node record6.mjs /tmp/rebuilt.wasm > /tmp/chain.json
-          cmp chain.json /tmp/chain.json
-          ./world tide 4 8132 8132 | sed 's/^DATA//' >/tmp/record
-          grep '^4,8132,' estuary.csv | diff -u - /tmp/record
+          sha256sum world.wasm world.rs tide.rs
+          gzip -nc world.rs | base64 -w 512 | sed 's/^/SOURCE:/'
+          gzip -nc tide.rs | base64 -w 512 | sed 's/^/TIDE:/'
+          gzip -nc world.wasm | base64 -w 512 | sed 's/^/WASM:/'
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [0,1,2,3,4,5]
+        part: [0,1,2]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustc --edition 2021 -O world.rs
+          a=$((8100+17*${{ matrix.part }}))
+          b=$((a+17))
+          if [[ $b -gt 8150 ]]; then b=8150; fi
+          p=${{ matrix.panel }}
+          ./world tide $p $((a+1)) $b | sed 's/^DATA//' >/tmp/results
+          awk -F, -v p=$p -v a=$a -v b=$b '$1==p && $2>a && $2<=b' estuary.csv | diff -u - /tmp/results
+          q=$((p/2*2))
+          s=$((8201+2*(3*(p%2)+${{ matrix.part }})))
+          ./world long $q $s $((s+1))

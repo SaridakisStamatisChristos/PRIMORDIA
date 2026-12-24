@@ -63,7 +63,7 @@ impl World {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn probe(w: &World, id: u32) -> Vec<u64> {
-    let mut result = vec![w.tick as u64, id as u64, w.obs.prev[&id].size as u64];
+    let mut result = vec![w.tick as u64, id as u64, w.obs.prev.iter().find(|x|x.0==id).unwrap().1.size as u64];
     for release in [false, true] {
         let mut q = w.clone();
         q.mark(id);
@@ -86,23 +86,23 @@ fn probe(w: &World, id: u32) -> Vec<u64> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn estuary(panel: usize, seed: u32) {
+fn estuary(panel: usize, seed: u32,target:u32) {
     let mask = ESTUARY | [CALM, 0, RAPID][panel / 2] | if panel % 2 == 1 { SOLO } else { 0 };
     let mut w = World::new(seed, mask, Genome::plain());
     let mut sample = None;
     let mut peak_tick = 0;
-    while w.alive > 0 && w.generation < 1000 && w.tick < 70000 {
+    while w.alive > 0 && w.generation < target && w.tick < target*70 {
         let before = w.obs.depth;
         w.step();
         if w.obs.depth > before {
             peak_tick = w.tick;
         }
         if panel % 2 == 0 && w.tick >= 1000 && sample.is_none() {
-            if let Some((&id, _)) = w
+            if let Some(&(id, _)) = w
                 .obs
                 .prev
                 .iter()
-                .find(|(_, b)| b.age >= 5 && b.size >= 4 && b.root != 0)
+                .filter(|(_, b)| b.age >= 5 && b.size >= 4 && b.root != 0).min_by_key(|x|x.0)
             {
                 sample = Some(probe(&w, id));
             }
@@ -163,7 +163,7 @@ mod tide_tests {
         let mut a = World::new(8101, ESTUARY, Genome::plain());
         a.step();
         let mut b = a.clone();
-        b.mark(*b.obs.prev.keys().next().unwrap());
+        b.mark(b.obs.prev[0].0);
         for _ in 0..200 {
             a.step();
             b.step();

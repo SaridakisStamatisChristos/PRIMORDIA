@@ -1,5 +1,5 @@
 // PRIMORDIA 5 — all dynamics use bounded integers. No observer feedback.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 const W: usize = 24;
 const H: usize = 16;
 const N: usize = W * H;
@@ -109,6 +109,7 @@ impl Genome {
 }
 #[derive(Clone)]
 struct Cell {
+    slot:usize,
     tag: bool,
     id: u32,
     root: u32,
@@ -127,7 +128,7 @@ struct Cell {
 impl Cell {
     fn new(id: u32, dna: Genome) -> Self {
         Self {
-            tag: false,
+            slot:0,tag: false,
             id,
             root: id,
             gen: 0,
@@ -190,7 +191,8 @@ struct Split {
 }
 #[derive(Clone, Default)]
 struct Observer {
-    prev: BTreeMap<u32, Group>,
+    prev: Vec<(u32,Group)>,
+    spare: Vec<(u32,Group)>,
     pending: Vec<Split>,
     serial: u32,
     peak: usize,
@@ -236,6 +238,18 @@ const LIFE: u32 = 8;
 const CONFLICT: u32 = 16;
 const SOLO: u32 = 32;
 const CLOSED: u32 = 64;
+// One BFS queue for the entire grid. Each component occupies one span.
+// Discovery and iteration order match the original nested vectors.
+struct Components {
+    cells:[usize;N], ends:[usize;N], count:usize, len:usize,
+}
+impl Components {
+    fn iter(&self)->impl Iterator<Item=&[usize]> {
+        self.ends[..self.count].iter().scan(0,|start,&end|{
+            let part=&self.cells[*start..end];*start=end;Some(part)
+        })
+    }
+}
 impl World {
     fn new(seed: u32, mask: u32, genome: Genome) -> Self {
         let mut w = World {
@@ -404,31 +418,23 @@ impl World {
             }
         }
     }
-    fn components(&self) -> Vec<Vec<usize>> {
-        let mut seen = [false; N];
-        let mut out = vec![];
-        for i in 0..N {
-            if seen[i] || self.cells[i].is_none() {
-                continue;
-            }
-            let mut v = vec![i];
-            seen[i] = true;
-            let mut k = 0;
-            while k < v.len() {
-                let j = v[k];
-                k += 1;
-                let b = self.cells[j].as_ref().unwrap().b;
-                for d in 0..4 {
-                    if b & (1 << d) != 0 {
-                        let z = near(j, d);
-                        if !seen[z] {
-                            seen[z] = true;
-                            v.push(z)
-                        }
-                    }
+    fn components(&self)->Components{
+        let mut out=Components{cells:[0;N],ends:[0;N],count:0,len:0};
+        let mut seen=[false;N];
+        for i in 0..N{
+            if seen[i]||self.cells[i].is_none(){continue}
+            let mut k=out.len;
+            out.cells[k]=i;out.len+=1;seen[i]=true;
+            while k<out.len{
+                let j=out.cells[k];k+=1;
+                let mut bits=self.cells[j].as_ref().unwrap().b;
+                while bits!=0{
+                    let z=near(j,bits.trailing_zeros() as usize);
+                    bits&=bits-1;
+                    if !seen[z]{seen[z]=true;out.cells[out.len]=z;out.len+=1}
                 }
             }
-            out.push(v)
+            out.ends[out.count]=out.len;out.count+=1;
         }
         out
     }
@@ -440,10 +446,11 @@ impl World {
         } else {
             self.tick % 233 < 12
         };
-        for group in self.components() {
+        let mut moving=Vec::new();
+        for group in self.components().iter() {
             let mut force = [0i32; 4];
             let mut drag = 0;
-            for &i in &group {
+            for &i in group {
                 let c = self.cells[i].as_ref().unwrap();
                 force[c.a as usize] += c.trait_at(6).max(0);
                 let exposed = near(i, flow ^ 2) == i || self.cells[near(i, flow ^ 2)].is_none();
@@ -468,7 +475,7 @@ impl World {
                 continue;
             }
             if surge && d == flow && group.iter().any(|&i| near(i, d) == i) {
-                for &i in &group {
+                for &i in group {
                     if near(i, d) == i {
                         self.lose(i);
                         self.washed += 1;
@@ -481,16 +488,16 @@ impl World {
                 i == j || self.cells[j].is_some() && !group.contains(&j)
             });
             if blocked {
-                for i in group {
+                for &i in group {
                     let c = self.cells[i].as_mut().unwrap();
                     c.stress = (c.stress + 8 + if storm { 28 } else { 0 }).min(90)
                 }
             } else {
-                let moving: Vec<_> = group
-                    .into_iter()
-                    .map(|i| (near(i, d), self.cells[i].take()))
-                    .collect();
-                for (i, c) in moving {
+                if group.len()==1 {
+                    let i=group[0];self.cells[near(i,d)]=self.cells[i].take();continue
+                }
+                moving.extend(group.iter().map(|&i| (near(i,d),self.cells[i].take())));
+                for (i,c) in moving.drain(..){
                     self.cells[i] = c
                 }
             }
@@ -630,48 +637,49 @@ impl World {
     fn observe(&mut self) {
         let groups = self.components();
         let o = &mut self.obs;
-        let mut parts: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
-        let mut origins = vec![];
-        let mut tainted = BTreeSet::new();
-        self.alive = 0;
-        for (k, v) in groups.iter().enumerate() {
-            self.alive += v.len();
-            let mut ids = BTreeSet::new();
+        // A cell's slot indexes the previous census. Body IDs are
+        // monotonic and never used as unbounded array indices.
+        const EMPTY:usize=N;
+        let mut origins=[EMPTY;N];
+        let mut tainted=[false;N];
+        let mut first=[EMPTY;N];
+        let mut next=[EMPTY;N];
+        let mut split_slots=Vec::new();
+        self.alive=groups.len;
+        for (k,v) in groups.iter().enumerate(){
+            let mut merged=false;
+            let mut slot=EMPTY;
             for &i in v {
-                let c = self.cells[i].as_ref().unwrap();
-                if c.body != 0 {
-                    ids.insert(c.body);
-                }
+                let c=self.cells[i].as_ref().unwrap();
+                if c.body==0 {continue}
+                if slot!=EMPTY && slot!=c.slot{merged=true}
+                slot=c.slot;
             }
-            if ids.len() > 1 {
-                tainted.extend(ids.iter().copied());
-                o.merges += 1
+            if merged {
+                for &i in v{let c=self.cells[i].as_ref().unwrap();if c.body!=0{tainted[c.slot]=true}}
+                o.merges+=1;
+            }else if slot!=EMPTY{
+                origins[k]=slot;
+                let prev=first[slot];
+                if prev!=EMPTY && next[prev]==EMPTY{split_slots.push(slot)}
+                next[k]=prev;first[slot]=k;
             }
-            let id = if ids.len() == 1 {
-                *ids.first().unwrap()
-            } else {
-                0
-            };
-            if id > 0 {
-                parts.entry(id).or_default().push(k)
-            }
-            origins.push(id);
         }
-        let mut now = BTreeMap::new();
-        let mut labels = vec![];
-        o.exposure += self.alive as u64;
-        for (k, v) in groups.iter().enumerate() {
-            let old = origins[k];
-            let keep = old != 0 && !tainted.contains(&old) && parts[&old].len() == 1;
+        let mut now=std::mem::take(&mut o.spare);
+        now.clear();
+        o.exposure+=self.alive as u64;
+        for (k,v) in groups.iter().enumerate(){
+            let old=origins[k];
+            let keep=old!=EMPTY && !tainted[old] && next[first[old]]==EMPTY;
             let id = if keep {
-                old
+                o.prev[old].0
             } else {
                 o.serial += 1;
                 o.serial
             };
-            labels.push(id);
+
             let mut b = if keep {
-                o.prev[&id].clone()
+                o.prev[old].1.clone()
             } else {
                 Group::default()
             };
@@ -692,7 +700,7 @@ impl World {
                 if c.age == 0 && keep {
                     b.young += 1
                 }
-                c.body = id;
+                c.slot=k;c.body = id;
                 low = low.min(c.job);
                 high = high.max(c.job);
                 b.shape += c.b.count_ones() as usize;
@@ -704,15 +712,18 @@ impl World {
                 b.mixed = if high - low >= 3 { b.mixed + 1 } else { 0 };
                 o.mixed = o.mixed.max(b.mixed);
             }
-            now.insert(id, b);
+            now.push((id,b));
         }
-        for (id, v) in parts {
-            let parent = &o.prev[&id];
-            if v.len() < 2 || tainted.contains(&id) || parent.age < 5 || parent.root == 0 {
-                continue;
-            }
-            o.splits += 1;
-            let pieces = v.iter().map(|&k| (labels[k], groups[k].len())).collect();
+        // Restore the original sorted split order and BFS child order.
+        split_slots.sort_unstable_by_key(|&slot|o.prev[slot].0);
+        for slot in split_slots{
+            let parent=&o.prev[slot].1;
+            if tainted[slot]||parent.age<5||parent.root==0{continue}
+            o.splits+=1;
+            let mut pieces=vec![];
+            let mut k=first[slot];
+            while k!=EMPTY{pieces.push((now[k].0,now[k].1.size));k=next[k]}
+            pieces.reverse();
             o.pending.push(Split {
                 tick: self.tick,
                 parent: parent.clone(),
@@ -724,7 +735,7 @@ impl World {
             let mut grown = vec![];
             let mut alive = 0;
             for &(id, n) in &f.pieces {
-                if let Some(b) = now.get(&id) {
+                if let Some(b) = now.iter().find(|x|x.0==id).map(|x|&x.1) {
                     alive += 1;
                     if b.age >= 5 && b.size > n && b.young > 0 {
                         grown.push((id, n))
@@ -740,7 +751,7 @@ impl World {
             o.paired += 1;
             let depth = f.parent.depth + 1;
             for &(id, n) in &grown {
-                let b = now.get_mut(&id).unwrap();
+                let b = now.iter_mut().find(|x|x.0==id).map(|x|&mut x.1).unwrap();
                 b.depth = depth;
                 if n == 1 {
                     o.singles += 1
@@ -759,7 +770,7 @@ impl World {
                 .push([f.tick, self.tick, f.parent.root, depth, id, grown[1].0]);
         }
         o.pending = pending;
-        o.prev = now;
+        o.spare=std::mem::replace(&mut o.prev,now);
     }
 }
 fn panel(p: usize) -> (u32, u32, u32) {
@@ -911,9 +922,9 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
-    if args[1] == "tide" {
+    if args[1] == "tide" || args[1]=="long" {
         for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap() {
-            estuary(args[2].parse().unwrap(), seed)
+            estuary(args[2].parse().unwrap(), seed, if args[1]=="long"{5000}else{1000})
         }
         return;
     }
@@ -1025,8 +1036,8 @@ mod browser {
                     o.similar,
                     w.seed,
                     w.mask,
-                    o.prev.values().filter(|x| x.size > 1).count() as u32,
-                    o.prev.values().map(|x| x.size).max().unwrap_or(0) as u32,
+                    o.prev.iter().filter(|(_,x)| x.size > 1).count() as u32,
+                    o.prev.iter().map(|(_,x)| x.size).max().unwrap_or(0) as u32,
                 ];
                 for (i, x) in vals.iter().enumerate() {
                     data[i] = *x as i32
@@ -1056,7 +1067,7 @@ mod browser {
                     let p = 32 + 24 * i;
                     data[p..p + 7].copy_from_slice(&w.grid[i]);
                     if let Some(c) = &w.cells[i] {
-                        let b = o.prev.get(&c.body);
+                        let b = o.prev.get(c.slot).map(|x|&x.1);
                         data[p + 7..p + 24].copy_from_slice(&[
                             c.id as i32,
                             c.root as i32,
