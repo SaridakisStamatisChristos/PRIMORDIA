@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 const {instance:{exports:core}}=await WebAssembly.instantiate(await (await fetch('./world.wasm')).arrayBuffer())
 const canvas=$('ocean'), gl=canvas.getContext('webgl2',{alpha:false})
-const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,64+384*36)}
+const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,13896+384*3)}
 let mapOpen=true
 let selected=-1,field=-1,tool=0,playing=true,rate=1,history=[],watch=false,saved,edited=false
 function renderer(){
@@ -17,7 +17,7 @@ function renderer(){
  if(a[p+7]){
  ctx.strokeStyle='#ffbf62';ctx.lineWidth=4
  for(let d=0;d<4;d++)if(a[p+12]&(1<<d)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+[30,0,-30,0][d],y+[0,30,0,-30][d]);ctx.stroke()}
- ctx.fillStyle=a[p+12]?'#caabff':'#73f5ce';ctx.beginPath();ctx.ellipse(x,y,a[p+14]*.42,a[p+15]*.42,0,0,7);ctx.fill()
+ ctx.fillStyle=field===11?['#719299','#73f5ce','#ffbf62'][metric(a,i)]:a[p+12]?'#caabff':'#73f5ce';ctx.beginPath();ctx.ellipse(x,y,a[p+14]*.42,a[p+15]*.42,0,0,7);ctx.fill()
  }
  if(i===selected){ctx.strokeStyle='white';ctx.strokeRect(x-27,y-27,54,54)}
  }
@@ -62,6 +62,7 @@ function renderer(){
  vec2 z=p/clamp(vec2(at(q,14),at(q,15))*.008,vec2(.13),vec2(.44));
  float r=length(z)+.037*sin(5.*atan(z.y,z.x)+seed);
  vec3 ink=b==0?vec3(.31,.97,.78):vec3(.78,.61,1.);
+ if(field==11)ink=at(q,27)==1?vec3(.31,.97,.78):at(q,27)==2?vec3(1.,.75,.31):vec3(.44,.57,.60);
  if(focus==at(q,16))ink=vec3(1.,.77,.3);
  float e=float(at(q,10))/150.;
  col+=ink*.14*exp(-r*r);
@@ -105,6 +106,7 @@ const census=11552,traits=11584
 function metric(a,i){
  if(!(a[16]&1024))return 0
  if(field<0)return a[16]&8192?0:1+Number(i%24>=12)+2*Number(i>=192)
+ if(field===11)return a[13896+3*i]
  if(field===10)return a[39+24*i]?Math.round(100*(64+a[traits+4*i+2])/128):0
  return field===8||field===9?Math.min(100,a[traits+4*i+field-8]*3):0
 }
@@ -118,6 +120,10 @@ function pause(p=true){
  playing=!p;$('play').textContent=p?'▶':'Ⅱ';$('play').ariaLabel=p?'Play':'Pause'}
 function show(){
  const a=get();draw(a)
+ const loom=!!(a[16]&8388608)
+ $('labor').hidden=!loom
+ $('key10').hidden=field!==11
+ if(loom)$('laborStats').innerHTML=lines({'Groups showing both activities':a[13888],'Repeating fragments':a[13890]+' / '+a[13889],'Best repeat chain':a[13891]+' / 20'})
  const reef=!!(a[16]&32768)
  $('support').hidden=$('bed').hidden=!reef
  if(reef){
@@ -147,7 +153,7 @@ function show(){
 
  if(!a[1])pause()
  $('status').textContent=(!a[1]?'Extinct':playing?'Live':'Paused')+' · '+(gl?'WebGL2':'Canvas')+(edited?' · edited':'')
- $('name').textContent=watch?'Family 30':(a[16]&4194304?'Pulse ':reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
+ $('name').textContent=watch?'Family 30':(loom?'Loom ':a[16]&4194304?'Pulse ':reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
  $('clock').textContent='Tick '+a[0].toLocaleString('en-US')
  $('total').textContent=a[1];$('living').textContent=a[17]+' groups'
  $('gen').textContent='Peak gen '+a[2]
@@ -162,6 +168,7 @@ function show(){
  $('detail').textContent+=' · A/B '+a[t]+'/'+a[t+1]+' · mark '+a[t+2]+' · axis '+['→','↓','←','↑'][a[t+3]]
  }
  }
+ if(loom&&selected>=0&&a[p+7])$('detail').textContent+=' · export ticks '+a[13897+3*selected]+' · divisions '+a[13898+3*selected]
  if(reef&&selected>=0)$('detail').textContent+=' · birth adhesion '+a[13121+2*selected]+(a[13120+2*selected]?' · open at next drain':' · solid at next drain')
  const ctx=$('trend').getContext('2d')
  if(history.at(-1)?.[0]!==a[0])history.push([a[0],a[1]])
@@ -173,7 +180,8 @@ function show(){
 function start(seed,mask,replay=false){
  target=0
  for(const o of Array.from($('field').options).slice(9))o.disabled=!(mask&1024)
- if(field>=8&&!(mask&1024)){field=-1;$('field').selectedIndex=0}
+ $('field').options[12].disabled=!(mask&8388608)
+ if((field===11&&!(mask&8388608))||(field>=8&&!(mask&1024))){field=-1;$('field').selectedIndex=0}
  core.init(seed,mask);watch=replay;selected=-1;history=[];edited=false
  $('number').value=seed;$('mask').value=mask;$('load').disabled=true
  $('detail').textContent=watch?'Seed 6047 · Watch for splits at ticks 2628, 2693 and 2722.':'Inspect a site to follow its occupants. Warm colors indicate higher heat or waste. Brighter shades show more of the selected resource.'
@@ -201,7 +209,7 @@ canvas.onclick=e=>{
 $('save').onclick=()=>{core.save();saved={history:history.slice(),watch,edited};$('load').disabled=false;$('detail').textContent='Checkpoint saved for this tab until restart or reload.'}
 $('load').onclick=()=>{core.restore();history=saved.history.slice();watch=saved.watch;edited=saved.edited;pause();show()}
 function modal(html){$('content').innerHTML=html;$('modal').showModal()}
-$('info').onclick=()=>modal(`<h2>Pulse guide</h2><p>Cells can inherit a response that strengthens or weakens existing bonds as energy changes. In the starting world, age alone cannot kill a cell. Loss-free cycles require all parent cells to survive the split and at least two fragments to regrow. Later losses are possible. Use 9.0 results to compare matched worlds.</p><p>Coral rings show the next drainage openings. A cell over an opening needs a strong enough path through bonds to solid ground. Transmitted load strains joints. A moving cell may enter or leave a pore before drainage.</p>
+$('info').onclick=()=>modal(`<h2>Loom guide</h2><p>Inherited responses to the developmental mark can alter the division threshold, resource production and transfer. Choose Map activity and inspect a cell to see its behavior during the past 16 ticks in its current group. The counters reset at splits and mergers. A repeat requires the pattern in a parent and again in a regrown fragment after a loss-free split. No role is assigned.</p><h3>Pulse</h3><p>Cells can inherit a response that strengthens or weakens existing bonds as energy changes. In the starting world, age alone cannot kill a cell. Loss-free cycles require all parent cells to survive the split and at least two fragments to regrow. Later losses are possible. Use 9.0 results to compare matched worlds.</p><p>Coral rings show the next drainage openings. A cell over an opening needs a strong enough path through bonds to solid ground. Transmitted load strains joints. A moving cell may enter or leave a pore before drainage.</p>
 <p>Birth adhesion can evolve independently of contact with unrelated cells. No cycle count changes survival. Choose 8.0 results for the controls, early and late comparisons and recorded splits.</p><h3>Mosaic habitats</h3><p>Four connected zones adjust light, minerals and oxygen. Cells spend minerals to fill B and use light to fill A. One unit of each powers a reaction. A cell can make both, or trade through a bond if both endpoints open their channels. No group earns a reward.</p>
 <p>Select Pool A, Pool B or Developmental mark to map local differences. A mark can change metabolism and steer the next division along an inherited axis. Inspect under Selection shows how adhesion changes across 100-tick windows.</p><p>Max runs small batches and yields to your browser between frames. The live rate measures simulation ticks per second. +10,000 stops at the requested tick unless you pause, change speed or the population dies out. Long runs lets you reconstruct an archived checkpoint. Starting one clears the current world and checkpoint.</p>
 <p>Grey stones mark rock. Gold stones show a cell gripping rock. Grip resists drift through physical links. During a surge the downstream boundary opens and cells can be swept out. Sediment arrives upstream. A cell can release carbon from sediment at an energy cost, and any nearby cell can use it.</p>
@@ -228,12 +236,18 @@ for(let k=11;k>=0;k--){
  if(k===0||k===3)continue
  $('mask').prepend(new Option(pulseName(k),pulseMask(k)))
 }
+const loomMask=k=>14713984+[0,16777216,50331648,16779264][k%4]+(k>=4?524288:0)
+const loomName=k=>['Pulse control','Full Loom','No division response','No exchange'][k%4]+' · '+(k>=4?10:16)+' ticks'
+for(let k=7;k>=0;k--)$('mask').prepend(new Option(loomName(k),loomMask(k)))
+$('activity').onclick=()=>{$('field').selectedIndex=field===11?0:12;$('field').onchange({target:$('field')})}
 const cycle=params.has('cycles')
 const legacy=params.has('world')||params.has('tide')
 const is7=params.has('mosaic')
 const archived=cycle||legacy||is7||['shoal','fast','record8'].some(k=>params.has(k))
 const condition=Number(params.get('panel')??8)
-if(!archived)start(Number(params.get('pulse'))>>>0||11009,pulseMask(Number.isInteger(condition)&&condition>=0&&condition<12?condition:8))
+const arm=Number(params.get('arm')??5)
+if(!archived&&!['pulse','panel','record9'].some(k=>params.has(k)))start(Number(params.get('loom'))>>>0||12014,loomMask(Number.isInteger(arm)&&arm>=0&&arm<8?arm:5))
+else if(!archived)start(Number(params.get('pulse'))>>>0||11009,pulseMask(Number.isInteger(condition)&&condition>=0&&condition<12?condition:8))
 else start(cycle?6047:(Number(params.get('shoal')||params.get('mosaic')||params.get('world'))>>>0)||(legacy?8101:is7?9101:10119),cycle?0:legacy?(params.has('tide')?128:0):is7?1152:params.has('fast')?558208:33920,cycle)
 $('pores').onclick=()=>{
  mapOpen=!mapOpen;$('pores').setAttribute('aria-pressed',String(mapOpen));show()
@@ -304,8 +318,8 @@ function testGroup(input){
  worker.onmessage=({data})=>{
   if(data.error){$('pair').textContent=data.error;return}
   const [a,b]=data.rows
-  $('pair').innerHTML='<p>'+a.initial+' marked cells. Only their descendants lose access to bonds in the second branch, starting with the marked cells themselves.</p><canvas id="curves" width="600" height="180"></canvas><p>Descendants over 600 ticks · peak '+Math.max(...a.trace,...b.trace)+'</p><table><tr><th>Branch</th><th>Cell-ticks</th><th>Final cells</th><th>Groups</th></tr>'+
-  data.rows.map((r,i)=>'<tr><td style="color:'+(i?'#ffbf72':'#73f5ce')+'">'+(i?'Bonds off':'Intact')+'</td><td>'+r.exposure+'</td><td>'+r.end+'</td><td>'+r.groups+'</td></tr>').join('')+'</table><p>Cell-ticks sum living descendants at every step. Groups count connected components containing marked cells at the end. One comparison cannot establish adaptation.</p>'
+  $('pair').innerHTML='<p>'+a.initial+' marked cells. '+(input.silence?'The second branch disables the new mark responses in marked cells and descendants.':'The second branch disables adhesion in marked cells and descendants.')+'</p><canvas id="curves" width="600" height="180"></canvas><p>Descendants over 600 ticks · peak '+Math.max(...a.trace,...b.trace)+'</p><table><tr><th>Branch</th><th>Cell-ticks</th><th>Final cells</th><th>Groups</th></tr>'+
+  data.rows.map((r,i)=>'<tr><td style="color:'+(i?'#ffbf72':'#73f5ce')+'">'+(i?(input.silence?'Responses off':'Bonds off'):'Intact')+'</td><td>'+r.exposure+'</td><td>'+r.end+'</td><td>'+r.groups+'</td></tr>').join('')+'</table><p>Cell-ticks sum living descendants at every step. Groups count connected components containing marked cells at the end. One comparison cannot establish adaptation.</p>'
   const ctx=$('curves').getContext('2d')
   for(const [i,r] of data.rows.entries()){
    ctx.beginPath();r.trace.forEach((v,j)=>ctx.lineTo(10+j*580/120,167-153*v/Math.max(...a.trace,...b.trace)))
@@ -324,27 +338,35 @@ async function story(file='chain'){
  const result=await (await fetch('./'+file+'.json')).json()
  const chain=result.chain||result
  const missing=result.chain?(await csvRows('losses')).filter(r=>r[0]===result.seed):[]
- const heading=result.chain?'Seed '+result.seed+' · '+(result.panel%6>=3?'frequent':'standard')+' drainage':'Seed 8132 · frequent tides'
+ const heading=result.chain?'Seed '+result.seed+' · '+(result.mask&524288?'frequent':'standard')+' drainage':'Seed 8132 · frequent tides'
  panel('<small>'+heading+'</small><h2>Family '+chain[0].family+' · '+chain.length+' cycles</h2><div id="frames">'+chain.map(e=>'<button>'+e.depth+'</button>').join('')+'</div><canvas id="story" width="610" height="300"></canvas><div id="phase"><button>Before</button><button>Split</button><button>Regrowth</button></div><p id="caption"></p><p>Gold follows the next parent where known. Each cycle uses a fixed camera across its three recorded frames. Only qualifying fragments are shown after the split. The persistence target is 20 cycles.</p><p id="lossNote"></p>')
+ if(result.evidence?.length){
+  $('phase').insertAdjacentHTML('beforeend','<button>Parent activity</button><button>Child activity</button>')
+ }
  let i=0,phase=2
  function render(){
-  const e=chain[i],frame=e.frames[phase],next=chain[i+1]?.parent
-  const sites=e.frames.flat().map(c=>c[0]),xs=sites.map(p=>p%24),ys=sites.map(p=>Math.floor(p/24))
+  const sample=phase>=3?result.evidence[i+phase-3]:null
+  const e=chain[i],frame=sample?.frame||e.frames[phase],next=chain[i+1]?.parent
+  const sites=(sample?frame:e.frames.flat()).map(c=>c[0]),xs=sites.map(p=>p%24),ys=sites.map(p=>Math.floor(p/24))
   const span=a=>Math.max(...a)-Math.min(...a),mid=a=>(Math.max(...a)+Math.min(...a))/2
   const k=Math.min(48,580/(span(xs)+1),276/(span(ys)+1))
   const ctx=$('story').getContext('2d')
   ctx.resetTransform();ctx.clearRect(0,0,610,300);ctx.translate(305,150);ctx.scale(k,k)
-  for(const [p,id,b,cell] of frame){
+  for(const [p,id,b,cell,ex,div] of frame){
    const x=p%24-mid(xs),y=Math.floor(p/24)-mid(ys)
    ctx.strokeStyle='#7fa0ae';ctx.lineWidth=.11
    for(let d=0;d<4;d++)if(b&(1<<d)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+[.5,0,-.5,0][d],y+[0,.5,0,-.5][d]);ctx.stroke()}
-   ctx.fillStyle=missing.some(r=>r[4]===cell)?'#ff6c64':id===next?'#ffbf72':['#73f5ce','#c6abff','#78caff'][Math.max(0,e.pieces.indexOf(id))%3]
+   ctx.fillStyle=sample?(ex>=2&&!div?'#73f5ce':!ex&&div?'#ffbf62':'#719299'):missing.some(r=>r[4]===cell)?'#ff6c64':id===next?'#ffbf72':['#73f5ce','#c6abff','#78caff'][Math.max(0,e.pieces.indexOf(id))%3]
    ctx.beginPath();ctx.arc(x,y,.34,0,Math.PI*2);ctx.fill()
    ctx.fillStyle='#153338';ctx.beginPath();ctx.arc(x-.06,y-.04,.135,0,Math.PI*2);ctx.fill()
   }
   const losses=missing.filter(r=>r[1]===e.depth)
   $('lossNote').textContent=e.intact?'All '+e.frames[0].length+' parent cells survived the split. Checked by cell ID.':losses.length?'Red in Before marks cells lost at this split. Ages on the previous tick were '+losses.map(r=>r[5]).join(', ')+'. The age limit is 65. Other hazards can occur on the same tick.':''
   $('caption').textContent='Cycle '+e.depth+' · tick '+[e.split-1,e.split,e.tick][phase]+' · '+frame.length+' cells · '+(phase?e.pieces.map(id=>'#'+id+' ('+frame.filter(c=>c[1]===id).length+')').join(' · '):'parent #'+e.parent)
+  if(sample){
+   $('caption').textContent='Group '+sample.id+' · tick '+sample.tick+' · '+frame.length+' cells'
+   $('lossNote').textContent='Mint exported on at least two ticks without dividing. Gold divided without exporting. Grey marks other cells. The window covers up to 16 ticks in this group.'
+  }
   for(const [name,n] of [['frames',i],['phase',phase]])Array.from($(name).children).forEach((el,j)=>el.classList.toggle('on',j===n))
  }
  Array.from($('frames').children).forEach((b,j)=>b.onclick=()=>{i=j;render()})
@@ -490,3 +512,48 @@ $('pulse9').onclick=async()=>{
  $('freeStory').onclick=()=>story('free')
 }
 if(params.has('record9'))story(params.get('record9')==='free'?'free':params.get('record9')==='response'?'response':'pulse')
+
+$('record10').onclick=()=>story('loom')
+$('loom').onclick=async()=>{
+ const rows=await csvRows('loom')
+ const sets=Array.from({length:8},(_,k)=>rows.filter(r=>r[0]===k))
+ const table=sets.map((a,k)=>{
+  const max=j=>Math.max(...a.map(r=>r[j]))
+  const total=j=>a.reduce((s,r)=>s+r[j],0)
+  return '<tr><td>'+loomName(k)+'</td><td>'+max(10)+'</td><td>'+max(14)+'</td><td>'+(total(12)?(100*total(13)/total(12)).toFixed(1)+'%':'—')+'</td></tr>'
+ }).join('')
+ panel(`<small>10.0 · Loom</small><h2>Does a division of labor return?</h2>
+ <p>The longest loss-free chain reached 15 splits in a Pulse control. The longest chain where the activity pattern returned reached six transitions in both Pulse and Loom. The target remains 20.</p>
+ <div class="records"><button id="pattern10">6 repeats · Loom</button><button id="long10">15 splits · Pulse</button></div>
+ <p>Watch Parent activity and Child activity in the Loom replay. Within a 16-tick window one cell exported resources on at least two ticks without dividing. Another divided without exporting. This can happen through chance or local conditions.</p>
+ <h3>Inspect a world</h3><div class="records"><select id="arm10" aria-label="Loom condition">${sets.map((_,k)=>'<option value="'+k+'">'+loomName(k)+'</option>').join('')}</select><select id="seed10" aria-label="Loom seed"></select></div>
+ <p id="facts10"></p><div class="records"><button id="jump10">Run to repeat</button><button id="silence10">Test responses</button></div>
+ <p>Running replaces the current world and checkpoint. The test replays the first newly observed pattern from tick 120,000 and silences the new responses in that group and its descendants for 600 ticks.</p>
+ <h3>128 worlds · 240,000 ticks each</h3>
+ <table><tr><th>Rule · interval</th><th>Split</th><th>Repeat</th><th>Return</th></tr>${table}</table>
+ <p>Split and Repeat show maximum chain lengths. Return is the share of qualifying fragments from patterned parents that showed the pattern again after a loss-free split. No exchange makes this definition impossible.</p>
+ <a href="loom.csv">World data</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods</a>`)
+ const group=()=>sets[+$('arm10').value]
+ const chosen=()=>group()[$('seed10').selectedIndex]
+ function refresh(){
+  const r=chosen()
+  $('facts10').textContent=r[10]+' loss-free · '+r[14]+' repeats in a row · '+r[13]+' of '+r[12]+' fragments repeated. '+(r[19]?'Sample at tick '+r[19]+' scored '+r[22]+' cell-ticks normally and '+r[25]+' with responses off.':'No eligible late sample.')
+  $('silence10').disabled=!r[19]
+  $('jump10').textContent=r[15]?'Run to repeat':r[18]?'Run to split':'Run to end'
+ }
+ function reset(){
+  const a=group()
+  $('seed10').innerHTML=a.map(r=>'<option>'+r[1]+'</option>').join('')
+  $('seed10').selectedIndex=a.indexOf(a.reduce((x,y)=>x[14]>=y[14]?x:y))
+  refresh()
+ }
+ $('arm10').value='5'
+ $('arm10').onchange=reset
+ $('seed10').onchange=refresh
+ reset()
+ $('jump10').onclick=()=>{const r=chosen();$('modal').close();start(r[1],r[2]);seek(r[15]||r[18]||r[3])}
+ $('silence10').onclick=()=>{const r=chosen();testGroup({seed:r[1],mask:r[2],tick:r[19],body:r[20],silence:true})}
+ $('pattern10').onclick=()=>story('loom')
+ $('long10').onclick=()=>story('long10')
+}
+if(params.has('record10'))story(params.get('record10')==='long'?'long10':'loom')

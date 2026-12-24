@@ -1,7 +1,7 @@
 name: PRIMORDIA verification
 on:
   push:
-    branches: [feature/primordia-9]
+    branches: [feature/primordia-10]
     paths: ['**.rs','**.mjs','**.html','**.css','**.wasm','.github/workflows/engine.yml','sw.js','**.csv','**.json']
   pull_request:
 permissions:
@@ -74,3 +74,14 @@ jobs:
           python3 lifespan.py varied 5 10124 10124 --check
           python3 lifespan.py uncapped 0 10119 10119 --check
 
+
+  records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          node record10.mjs > /tmp/loom.json
+          cmp /tmp/loom.json loom.json
+          node record10.mjs long > /tmp/long10.json
+          cmp /tmp/long10.json long10.json
+          node verify9.mjs 11001
