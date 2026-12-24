@@ -1,0 +1,21 @@
+name: Relay confirmation trials
+on:
+  push:
+    branches: [feature/primordia-11]
+    paths: ['.github/workflows/holdout.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [14001,14003,14005,14007,14009,14011,14013,14015,14017,14019,14021,14023,14025,14027,14029,14031]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustc --edition 2021 -O world.rs
+          start=${{ matrix.seed }}
+          seq "$start" "$((start+1))" | xargs -P 3 -I@ ./world relay @
