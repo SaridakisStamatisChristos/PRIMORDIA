@@ -1,4 +1,43 @@
-# PRIMORDIA 6.0 · Estuary
+# PRIMORDIA 6.1 · Faster estuary simulations
+
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Extended data](extended.csv) · [Benchmark](speed.csv) · [300 archived replays and 36 new runs](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51547271788)
+
+Choose **Max** to run short adaptive batches with a live ticks-per-second counter. **+10,000 ticks** advances the current world and pauses. **Long runs** lets you reconstruct a selected record from its initial seed. Starting a record replaces the active world and in-memory checkpoint. Keep the tab visible and close dialogs to advance.
+
+### Performance and correctness
+
+One breadth-first queue now holds all components. Dense slots connect surviving cells to reusable census buffers. Only split sources require sorting. Motion reuses storage and solitary moves bypass the temporary group buffer. WebGL2 updates an allocated texture in place. Fast forward budgets about eight milliseconds for simulation per frame, adapting batch sizes to the device.
+
+In a local Node.js 24.24.0 WASM benchmark, 144,000 simulation ticks took 13.601 seconds with 6.0 and 5.856 seconds with 6.1, a 2.32× throughput increase. Both builds ran 12,000 ticks per case across four seeds and three water regimes. Both were warmed up, the order alternated by seed, and all 12 paired fingerprints matched. This measures simulation throughput only. Rendering, device and browser scheduling affect live speed.
+
+The optimized native binary also reproduced all 300 archived 6.0 CSV rows, including probe results, exactly. The evolutionary rules, timing and 20-cycle threshold are unchanged.
+
+### Extended experiment
+
+Twelve new seeds, 8201–8212, each ran in all three water regimes with attachment enabled. All 36 reached peak cellular depth 5,000. They recorded 18,580,139 births and 9,565 paired regrowth events. The earlier ten-cycle record still stands. The browser WASM build reproduced all 36 peak-depth checkpoints and final fingerprints.
+
+| Panel | Water | Events | Maximum depth | Intact wins in 600-tick probes |
+|---|---|---:|---:|---:|
+| P | Calm | 506 | 6 | 3/12 |
+| Q | Periodic | 5,334 | 9 | 6/12 |
+| R | Frequent | 3,725 | 9 | 3/12 |
+
+Events cluster strongly by seed. One frequent-tide world, 8208, supplied 2,630 of 3,725 events. Seed 8202 reached depth nine at tick 42,725 in periodic water. None reached 20. The paired probes used the original early sampling rule, so they cannot establish the fitness of late-generation collectives. These fresh seeds also differ from 6.0, precluding a causal comparison of run duration alone.
+
+### Reproduce 6.1
+
+Use the same toolchain as below. The extended CSV uses the estuary schema. The original J–O panels remain available. Running the driver without a panel filter now includes P–R.
+
+```sh
+git show 338d73ce125c087a0dba0db8b809c4268176b74e:world.wasm > /tmp/primordia6.wasm
+node speed.mjs /tmp/primordia6.wasm
+node verify61.mjs --all
+python3 reproduce.py --panels PQR --jobs 4
+rustc --edition 2021 -O world.rs
+./world long 2 8202 8202
+```
+
+## PRIMORDIA 6.0 · Estuary archive
 
 [Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Explore ten cycles](https://saridakisstamatischristos.github.io/PRIMORDIA/?chain=1) · [Raw results](estuary.csv) · [Recorded frames](chain.json) · [5.0 archive](BASIN.md) · [4.0 archive](CLASSIC.md)
 
@@ -55,4 +94,4 @@ python3 reproduce.py --panels N --seed 8132
 python3 reproduce.py --panels JKLMNO --jobs 4
 ```
 
-The driver caches verified rows at world boundaries. Without a panel filter it runs both campaigns. A single native run uses rustc --edition 2021 -O world.rs followed by ./world tide 4 8132 8132. The last two arguments are inclusive seeds. The verification workflow rebuilds Rust/WASM, compares the archived row and frames, and runs browser tests at desktop and mobile widths.
+The driver caches verified rows at world boundaries. Without a panel filter it also runs the other campaigns. A single native run uses rustc --edition 2021 -O world.rs followed by ./world tide 4 8132 8132. The last two arguments are inclusive seeds. The verification workflow rebuilds Rust/WASM, compares the archived row and frames, and runs browser tests at desktop and mobile widths.
