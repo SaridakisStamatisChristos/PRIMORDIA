@@ -1,86 +1,82 @@
-# PRIMORDIA 10.0 · Loom
+# PRIMORDIA 11.0 · Relay
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Watch six repeats](https://saridakisstamatischristos.github.io/PRIMORDIA/?record10=roles) · [Watch 15 loss-free splits](https://saridakisstamatischristos.github.io/PRIMORDIA/?record10=long) · [Pulse and earlier](PULSE.md)
+[Play the simulation](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Loom and earlier experiments](LOOM.md) · [Initial trials](confirmation11.csv) · [Independent repeat](replication11.csv)
 
-**A division of labor reappeared across six consecutive group transitions.** Both the original Pulse rules and the new Loom rules reached six. The longest loss-free chain reached 15 in a Pulse control. No world reached 20. The results leave open whether the pattern is heritable and beneficial to groups.
+Choose **11.0 results** to compare transfers and download the data. The live basin retains the Loom dynamics. Relay changes how we test inheritance and reproduction. Cells receive no assigned roles or reward for the measured pattern.
 
-## Explore
+**A tendency to recreate division of labor travels through a single simulated genome. We found no reliable increase in successful group reproduction.** In the independent repeat, 173 of 244 clonal trials from pattern donors met the persistence threshold, compared with 105 of 244 matched controls. This difference survived correction for all 16 comparisons. The smaller first sample was inconclusive for clones. Intact and reset persistence passed in both samples.
 
-The starting world is seed 12014 with frequent drainage and no fixed lifespan. We selected it after the experiment to show a repeated activity pattern. Choose **Map activity** and select a cell to inspect its recent exports and divisions. Open **10.0 results** to select any of the 128 worlds. Running to a record replaces the active world and checkpoint. The short replays and **Test responses** leave them intact.
+## Independent repeat
 
-In **Watch lineage**, choose **Parent activity** and **Child activity** to see when each group first exhibited the pattern. Mint marks exporters, gold marks dividers and grey includes cells doing both or neither. During the three split frames gold instead follows the next parent where known. Only qualifying fragments appear after separation.
+61 of 64 source worlds yielded pairs. Seeds 15018, 15036 and 15047 reached tick 80,000 without a match. Each arm has 244 trials per mode. Return and persistence are fractions. Reproduction rows give mean event counts over 1,200 ticks, including early extinctions.
 
-### A lineage where cells changed activities
+| Transfer | Outcome | Pattern | Control | Difference | Raw p | Holm p |
+|---|---|---:|---:|---:|---:|---:|
+| Intact | Return | 0.78689 | 0.68033 | 0.10656 | 0.054122 | 0.4871 |
+| Intact | 292+ ticks | 0.62295 | 0.39754 | 0.22541 | 0.00064112 | 0.0076934 |
+| Intact | Reproductions | 48.77 | 57.398 | -8.627 | 0.21184 | 1 |
+| Intact | Loss-free | 14.172 | 20.279 | -6.1066 | 0.27022 | 1 |
+| Reset | Return | 0.82787 | 0.68033 | 0.14754 | 0.00481 | 0.0481 |
+| Reset | 292+ ticks | 0.65164 | 0.39754 | 0.2541 | 0.00027196 | 0.0035355 |
+| Reset | Reproductions | 51.68 | 59.762 | -8.082 | 0.21952 | 1 |
+| Reset | Loss-free | 15.844 | 19.459 | -3.6148 | 0.56146 | 1 |
+| Single | Return | 0.63115 | 0.5 | 0.13115 | 0.0010831 | 0.011914 |
+| Single | 292+ ticks | 0.48361 | 0.27049 | 0.21311 | 6.9432e-05 | 0.00097205 |
+| Single | Reproductions | 36.086 | 35.959 | 0.12705 | 0.97624 | 1 |
+| Single | Loss-free | 10.795 | 10.889 | -0.094262 | 0.98423 | 1 |
+| Clone | Return | 0.90164 | 0.71311 | 0.18852 | 4.9442e-05 | 0.00074163 |
+| Clone | 292+ ticks | 0.70902 | 0.43033 | 0.27869 | 1.0395e-06 | 1.6632e-05 |
+| Clone | Reproductions | 55.311 | 62.951 | -7.6393 | 0.20248 | 1 |
+| Clone | Loss-free | 16.172 | 20.705 | -4.5328 | 0.38319 | 1 |
 
-The [six-transition replay](loom.json) follows one branch in seed 12014. Cell 223149 appeared as a divider at tick 93,752 and an exporter at 93,858. Cell 223456 made the same switch between 93,892 and 93,962. These are temporary differences in activity. The simulation assigns no permanent reproductive or support roles.
+## Initial sample
 
-## Rules and measurements
+30 of 32 sources yielded pairs. Seeds 14009 and 14027 had no match. The 720 original records matched all 19 original fields on rerun. Adding clones gave 960 trials. Initial recurrence results were inspected before choosing the testing family. The [replication plan](REPLICATION.md) preceded the independent repeat. The earlier discovery pilot in relay.csv is separate.
 
-Three mutable coefficients start at zero. Each changes how a cell's existing developmental mark affects its division threshold, resource channel conductance or allocation between the two resource pools. Either sign can evolve. A daughter inherits the coefficients with a 6% mutation probability per coefficient, steps from −12 to 12 and bounds of ±64. No rule reads the measured pattern, cycle count or lineage success to decide cell behavior. See [loom.rs](loom.rs), [world.rs](world.rs) and [mosaic.rs](mosaic.rs).
+| Transfer | Outcome | Pattern | Control | Difference | Raw p | Holm p |
+|---|---|---:|---:|---:|---:|---:|
+| Intact | Return | 0.825 | 0.7 | 0.125 | 0.013916 | 0.18091 |
+| Intact | 292+ ticks | 0.575 | 0.35833 | 0.21667 | 0.0024872 | 0.037308 |
+| Intact | Reproductions | 62.9 | 55.425 | 7.475 | 0.61654 | 1 |
+| Intact | Loss-free | 32.717 | 22.442 | 10.275 | 0.54548 | 1 |
+| Reset | Return | 0.88333 | 0.76667 | 0.11667 | 0.098724 | 1 |
+| Reset | 292+ ticks | 0.68333 | 0.35833 | 0.325 | 1.5259e-05 | 0.00024414 |
+| Reset | Reproductions | 69.358 | 55.6 | 13.758 | 0.36506 | 1 |
+| Reset | Loss-free | 36.733 | 21.875 | 14.858 | 0.18838 | 1 |
+| Single | Return | 0.625 | 0.59167 | 0.033333 | 0.66724 | 1 |
+| Single | 292+ ticks | 0.44167 | 0.325 | 0.11667 | 0.1225 | 1 |
+| Single | Reproductions | 42.283 | 42.45 | -0.16667 | 0.98313 | 1 |
+| Single | Loss-free | 19.833 | 17.433 | 2.4 | 0.52695 | 1 |
+| Clone | Return | 0.93333 | 0.83333 | 0.1 | 0.10938 | 1 |
+| Clone | 292+ ticks | 0.68333 | 0.44167 | 0.24167 | 0.0071869 | 0.10062 |
+| Clone | Reproductions | 66.933 | 61.992 | 4.9417 | 0.65664 | 1 |
+| Clone | Loss-free | 34.117 | 25.842 | 8.275 | 0.41351 | 1 |
 
-* **Pattern** — A single-founder group aged at least five ticks has one cell that exported either resource on two or more ticks without dividing, and another that divided without exporting. The window covers up to 16 ticks. The observer counts successful divisions and actual outgoing transfers, including gross transfers if a cell also receives resources. It clears histories at splits and mergers. A group counts once, even if the behavior recurs.
-* **Loss-free cycle** — All previous parent cell IDs survive separation. Within 65 ticks at least two fragments must simultaneously be at least five ticks old and exceed their separation sizes through births. Later cell loss is possible. Mergers interrupt tracking. See the [Pulse criterion](PULSE.md).
-* **Repeat** — A qualifying regrown fragment of a patterned parent also exhibits the pattern at some point in its own history. It can do so before or after regrowth qualifies. Each qualifying fragment is counted separately. Six consecutive transitions connect seven groups. Shared cells, inherited material, local conditions and chance can all contribute.
+## What the tests measure
 
-## Matched campaign
+From tick 24,000 we select the first qualifying pair of single-root groups aged at least five ticks, matched on size (3–10 cells), age band and region. One currently has a dedicated exporter and a separate divider. The other has no recorded pattern. Each pair enters four fresh environments under identical rules. The two arms run separately.
 
-[Raw data](loom.csv) · [Native runs](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51593282560) · [Replay and matching](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51593619366)
+- **Intact** retains cell state and relative positions, clearing history and ancestry labels.
+- **Reset** rebuilds cells from their genomes at the same relative positions, clearing bonds and internal state.
+- **Single** samples one reset cell per donor and environment.
+- **Clone** repeats that sampled genome in a horizontal row of the donor's size. Both arms share placement and starting state. The genome is the only donor-specific input that differs within this comparison.
 
-Each of 16 seeds (12001–12016) ran under eight conditions for 240,000 ticks without automatic age expiry. All 128 completed the time budget. They produced 95,197,783 births, 882,362 qualifying cycles and 204,999 loss-free cycles. The same seeds recur across conditions. The 9.0 campaign used different seeds and shorter runs.
+Return requires replacement of all founders by tick 600 with survivors, followed by any qualifying group with both activities during ticks 617–1,200. Persistence requires at least 292 of those 584 ticks in total. Different groups can contribute across ticks. This measures a population's tendency to recreate the pattern, not uninterrupted inheritance by a single group. The result supports genome-mediated transmission within this model. It does not estimate quantitative genetic heritability or identify a causal allele.
 
-| Panel | Rules | Drain interval | Median loss-free depth | Best loss-free depth | Repeated / eligible fragments | Best repeat depth |
-|---:|---|---:|---:|---:|---:|---:|
-| 0 | Pulse control | 16 | 4 | 8 | 6,366 / 9,531 | 5 |
-| 1 | Full Loom | 16 | 5 | 8 | 5,930 / 9,371 | 5 |
-| 2 | Division response disabled | 16 | 3 | 6 | 3,085 / 5,157 | 3 |
-| 3 | Exchange disabled | 16 | 4 | 7 | — | 0 |
-| 4 | Pulse control | 10 | 5.5 | 15 | 5,394 / 7,889 | 6 |
-| 5 | Full Loom | 10 | 3.5 | 7 | 4,939 / 7,393 | 6 |
-| 6 | Division response disabled | 10 | 3.5 | 7 | 2,740 / 4,239 | 3 |
-| 7 | Exchange disabled | 10 | 4.5 | 8 | — | 0 |
+Successful reproduction counts splits with at least two surviving fragments that reach age five, exceed their initial size and contain young cells within the observer's 65-tick window. Loss-free additionally requires all parent cells to survive separation. These are counts across the donor's entire descendant population, not per-parent rates. Donors were selected observationally. Direct competition, selection across serial transfers and a causal fitness benefit of specialization remain open. A nonsignificant difference does not establish equivalence.
 
-The division control disables only the new threshold response. Disabling resource exchange makes the chosen pattern impossible by definition. That control still allows loss-free regrowth.
+## Inference and reproduction
 
-### Does regulation help?
+Each source contributes one paired contrast averaged across four environments. Exact two-sided sign flips assume independent sources and sign symmetry under the null. Holm correction controls the 16 comparisons separately in each sample at 5%. We did not pool samples. The four environments are repeated measurements.
 
-At or after tick 120,000 the observer samples the first group newly showing the pattern. Two copies then run for 600 ticks. One keeps normal dynamics. In the other, the three new responses are silenced in the marked group and its descendants. Ordinary adhesion, resource exchange and earlier developmental rules remain available. No sample is taken if the pattern never appears in that interval.
-
-In full Loom, 31 of 32 worlds yielded a sample. Normal regulation accumulated more descendant cell-ticks in 10 comparisons, fewer in 14 and the same number in seven. At the end, marked cells survived in 12 normal copies and 11 silenced copies. This test measures regulation of the marked lineage. It cannot isolate the effect of specialization itself. Every sampled Pulse control gave identical results in both branches, as expected.
-
-### Does a parent's behavior predict its descendants' behavior?
-
-[Matched observations](matched.tsv) · [Analysis](analyze10.py) · [Instrumentation](match10.py)
-
-This follow-up compares the fraction of qualifying, loss-free fragments that exhibited the pattern depending on whether the parent had exhibited it. We stratified within each world by 10,000-tick block at regrowth, parent size at separation and fragment size at regrowth. The size bins are 1, 2–3, 4–7, 8–15 and so on, with 128 or more pooled. Each stratum contributes the smaller of the two sample counts as a common weight. A stratum with one parent category absent receives zero weight. The last two TSV columns sum weighted rates in each world. Dividing by the weight gives the corresponding standardized rates.
-
-| Rules | Patterned parent | Other parent | Worlds with a positive difference / worlds with overlap |
-|---|---:|---:|---:|
-| Pulse | 65.01% | 25.56% | 31 / 32 |
-| Full Loom | 61.89% | 25.55% | 32 / 32 |
-| Division response disabled | 60.06% | 21.57% | 26 / 27 |
-
-The association holds in each full Loom world. It also appears under Pulse. Five worlds with the division response disabled lacked overlap. The exchange control cannot yield patterned parents.
-
-This is an exploratory association. The matching does not remove shared cells, shared habitat, group lifespan or genetic differences. A longer-lived group has more opportunity to show the pattern. Related observations overlap and the pooled rates weight high-activity worlds heavily. A stronger test would move descendants into independent environments, measure them over equal observation windows and require turnover of the original cells.
-
-## Reproduction
-
-Serve this directory with `python3 -m http.server 8111` and visit http://localhost:8111/. Rust, Node.js and Python 3 suffice for the experiment scripts. From the repository root in Bash, run the following.
+Run `python3 stats11.py` and `python3 stats11.py --fresh`. To regenerate raw rows, run the following in a disposable copy because fitness11.py instruments relay.rs in place.
 
 ```sh
-rustc --edition 2021 -O --test world.rs -o /tmp/tests
-/tmp/tests
-rustc --edition 2021 -O world.rs -o /tmp/world
-/tmp/world loom 5 12014 240000
-node verify10.mjs all
-node record10.mjs | diff -u loom.json -
-node record10.mjs long | diff -u long10.json -
-python3 analyze10.py
-for seed in $(seq 12001 12016); do
-  python3 match10.py "$seed"
-done
+python3 fitness11.py
+rustc --edition 2021 -O world.rs
+for seed in $(seq 14001 14032) $(seq 15001 15064); do
+  ./world relay "$seed"
+done > trials.log
 ```
 
-Pass a single seed to verify10.mjs in place of all for eight trajectories. The WASM check compares aggregate counters, record checkpoints, activity at sampling, fingerprints and the paired assays. The replay generator traces qualifying fragments backwards, verifies surviving IDs at separation and checks activity snapshots in the selected lineage. The matching script builds an instrumented native copy in a temporary directory, verifies each full result row against loom.csv and emits MATCH lines in the column order of matched.tsv.
-
-In loom.csv the first columns identify the panel, seed and engine flags. Generation is maximum cellular descent depth. Depth includes splits with losses. The lossFree and repeat columns apply progressively narrower criteria. Record tick and group refer to recurrence. The final nine fields identify the sample and give descendant cell-ticks, final cell count and final marked group count in each branch. A zero sample tick means no eligible comparison.
+Strip the DATA prefix and compare in seed, environment, mode and arm order with the two CSV files excluding headers. MISS marks unmatched worlds. Arm 0 is the pattern donor, arm 1 the control. Modes 0–3 follow the order above. [Initial run](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51617236310) · [Replication](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51617452402) · [Re-export of seeds 15033–34 and 15053–54](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51617518646).
