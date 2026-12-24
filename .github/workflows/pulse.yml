@@ -1,0 +1,31 @@
+name: Pulse matched trials
+on:
+  push:
+    branches: [feature/primordia-9]
+    paths: ['**.rs','.github/workflows/pulse.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --edition 2021 -O --crate-type cdylib --target wasm32-unknown-unknown -C strip=symbols world.rs -o /tmp/pulse.wasm
+          base64 -w 3000 /tmp/pulse.wasm | sed 's/^/WASM/'
+          echo
+          rustc --edition 2021 -O --test world.rs -o /tmp/tests
+          /tmp/tests
+  trial:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [11001,11002,11003,11004,11005,11006,11007,11008,11009,11010,11011,11012]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustc --edition 2021 -O world.rs
+          seq 0 11 | xargs -P 3 -I@ ./world pulse @ ${{ matrix.seed }} 180000

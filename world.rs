@@ -57,6 +57,7 @@ struct Link {
 }
 #[derive(Clone)]
 struct Genome {
+    response: i32,
     seam: [i32; 2],
     program: [i32; 7],
     grip: i32,
@@ -68,6 +69,7 @@ struct Genome {
 impl Genome {
     fn plain() -> Self {
         Self {
+            response: 0,
             g: [0; 16],
             seam: [0; 2],
             program: [0; 7],
@@ -188,6 +190,7 @@ impl Cell {
 }
 #[derive(Clone, Default)]
 struct Group {
+    intact_depth: u32,
     spans: [usize; 2],
     tips: usize,
     age: u32,
@@ -200,12 +203,18 @@ struct Group {
 }
 #[derive(Clone)]
 struct Split {
+    intact: bool,
     tick: u32,
     parent: Group,
     pieces: Vec<(u32, usize)>,
 }
 #[derive(Clone, Default)]
 struct Observer {
+    intact_splits: u32,
+    intact_pairs: u32,
+    intact_max: u32,
+    intact_tick: u32,
+    intact_id: u32,
     prev: Vec<(u32, Group)>,
     spare: Vec<(u32, Group)>,
     pending: Vec<Split>,
@@ -411,7 +420,7 @@ impl World {
                             // A pinched birth joint and a surface contact use the same material
                             // once attached. Surface affinity controls only new external contacts.
                             let joint = a.seam(self.mask).min(b.seam(self.mask)).max(affinity);
-                            limit - affinity + joint > tension && joint >= -4
+                            limit - affinity + joint + modulation(a, b, self.mask) > tension && joint >= -4
                         } else {
                             limit > tension && affinity >= -4
                         }
@@ -640,7 +649,12 @@ impl World {
             if self.r.draw(12) == 0 {
                 c.a = self.r.draw(4)
             }
-            if c.e <= 0 || c.age > 65 {
+            let expired = match self.mask & (VARIED | UNCAPPED) {
+                UNCAPPED => false,
+                VARIED => c.age > 32 + (mix9(c.id, self.seed) % 67) as i32,
+                _ => c.age > 65,
+            };
+            if c.e <= 0 || expired {
                 self.lose(i);
                 continue;
             }
@@ -704,6 +718,12 @@ impl World {
                     }
                 }
             }
+            if self.mask & RESPONSIVE != 0 {
+                let x = mix9(self.uid + 1, self.seed ^ 0x85ebca6b);
+                if x % 100 < 6 {
+                    dna.response = (dna.response + ((x / 100) % 25) as i32 - 12).clamp(-64, 64);
+                }
+            }
             self.uid += 1;
             self.births += 1;
             let mut c = Cell::new(self.uid, dna);
@@ -758,6 +778,7 @@ impl World {
         const EMPTY: usize = N;
         let mut origins = [EMPTY; N];
         let mut tainted = [false; N];
+        let mut survivors = [0usize; N];
         let mut first = [EMPTY; N];
         let mut next = [EMPTY; N];
         let mut split_slots = Vec::new();
@@ -770,6 +791,8 @@ impl World {
                 if c.body == 0 {
                     continue;
                 }
+                // Newborns have body zero. Only surviving members carry a previous slot.
+                survivors[c.slot] += 1;
                 if slot != EMPTY && slot != c.slot {
                     merged = true
                 }
@@ -871,7 +894,10 @@ impl World {
                 k = next[k]
             }
             pieces.reverse();
+            let intact = survivors[slot] == parent.size;
+            o.intact_splits += intact as u32;
             o.pending.push(Split {
+                intact,
                 tick: self.tick,
                 parent: parent.clone(),
                 pieces,
@@ -903,6 +929,13 @@ impl World {
             }
             o.paired += 1;
             let depth = f.parent.depth + 1;
+            let streak = if f.intact { f.parent.intact_depth + 1 } else { 0 };
+            o.intact_pairs += f.intact as u32;
+            if streak > o.intact_max {
+                o.intact_max = streak;
+                o.intact_tick = self.tick;
+                o.intact_id = grown[0].0;
+            }
             for &(id, n) in &grown {
                 let b = now
                     .iter_mut()
@@ -910,6 +943,7 @@ impl World {
                     .map(|x| &mut x.1)
                     .unwrap();
                 b.depth = depth;
+                b.intact_depth = streak;
                 if self.mask & MOSAIC != 0 {
                     self.study.offspring += 1;
                     if b.shape == f.parent.shape
@@ -977,6 +1011,7 @@ fn digest(w: &World) -> u32 {
         add(w.drainage.lost);
         add(w.drainage.held);
         for c in w.cells.iter().flatten() {
+            if w.mask & RESPONSIVE != 0 { add(c.dna.response as u32) }
             for v in c.dna.seam {
                 add(v as u32)
             }
@@ -1111,6 +1146,10 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    if args[1] == "pulse" {
+        pulse(args[2].parse().unwrap(), args[3].parse().unwrap(), args[4].parse().unwrap());
+        return;
+    }
     if args[1] == "shoal" {
         for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap() {
             shoal(args[2].parse().unwrap(), seed, args[5].parse().unwrap())
@@ -1275,6 +1314,11 @@ mod browser {
                     data[at + 21] = d.lost as i32;
                     data[at + 22] = d.held as i32;
                     data[at + 23] = w.obs.merges as i32;
+                    data[at + 24] = w.obs.intact_splits as i32;
+                    data[at + 25] = w.obs.intact_pairs as i32;
+                    data[at + 26] = w.obs.intact_max as i32;
+                    data[at + 27] = w.obs.intact_tick as i32;
+                    data[at + 28] = w.obs.intact_id as i32;
                     for i in 0..N {
                         let p = at + 32 + 4 * N + 2 * i;
                         data[p] = i32::from(
@@ -1417,3 +1461,5 @@ include!("tide.rs");
 include!("mosaic.rs");
 
 include!("shoal.rs");
+
+include!("pulse.rs");

@@ -30,7 +30,7 @@ fn age_mix(id:u32,seed:u32)->u32{
 def run(args):
     with tempfile.TemporaryDirectory() as work:
         path = pathlib.Path(work)
-        for file in ('tide.rs', 'mosaic.rs', 'shoal.rs'):
+        for file in ('tide.rs', 'mosaic.rs', 'shoal.rs', 'pulse.rs'):
             (path / file).write_bytes((ROOT / file).read_bytes())
         src = (ROOT / 'world.rs').read_text()
         assert src.count(LIMIT) == 1
