@@ -46,3 +46,41 @@ The division control disables only the new threshold response. Disabling resourc
 At or after tick 120,000 the observer samples the first group newly showing the pattern. Two copies then run for 600 ticks. One keeps normal dynamics. In the other, the three new responses are silenced in the marked group and its descendants. Ordinary adhesion, resource exchange and earlier developmental rules remain available. No sample is taken if the pattern never appears in that interval.
 
 In full Loom, 31 of 32 worlds yielded a sample. Normal regulation accumulated more descendant cell-ticks in 10 comparisons, fewer in 14 and the same number in seven. At the end, marked cells survived in 12 normal copies and 11 silenced copies. This test measures regulation of the marked lineage. It cannot isolate the effect of specialization itself. Every sampled Pulse control gave identical results in both branches, as expected.
+
+### Does a parent's behavior predict its descendants' behavior?
+
+[Matched observations](matched.tsv) · [Analysis](analyze10.py) · [Instrumentation](match10.py)
+
+This follow-up compares the fraction of qualifying, loss-free fragments that exhibited the pattern depending on whether the parent had exhibited it. We stratified within each world by 10,000-tick block at regrowth, parent size at separation and fragment size at regrowth. The size bins are 1, 2–3, 4–7, 8–15 and so on, with 128 or more pooled. Each stratum contributes the smaller of the two sample counts as a common weight. A stratum with one parent category absent receives zero weight. The last two TSV columns sum weighted rates in each world. Dividing by the weight gives the corresponding standardized rates.
+
+| Rules | Patterned parent | Other parent | Worlds with a positive difference / worlds with overlap |
+|---|---:|---:|---:|
+| Pulse | 65.01% | 25.56% | 31 / 32 |
+| Full Loom | 61.89% | 25.55% | 32 / 32 |
+| Division response disabled | 60.06% | 21.57% | 26 / 27 |
+
+The association holds in each full Loom world. It also appears under Pulse. Five worlds with the division response disabled lacked overlap. The exchange control cannot yield patterned parents.
+
+This is an exploratory association. The matching does not remove shared cells, shared habitat, group lifespan or genetic differences. A longer-lived group has more opportunity to show the pattern. Related observations overlap and the pooled rates weight high-activity worlds heavily. A stronger test would move descendants into independent environments, measure them over equal observation windows and require turnover of the original cells.
+
+## Reproduction
+
+Serve this directory with `python3 -m http.server 8111` and visit http://localhost:8111/. Rust, Node.js and Python 3 suffice for the experiment scripts. From the repository root in Bash, run the following.
+
+```sh
+rustc --edition 2021 -O --test world.rs -o /tmp/tests
+/tmp/tests
+rustc --edition 2021 -O world.rs -o /tmp/world
+/tmp/world loom 5 12014 240000
+node verify10.mjs all
+node record10.mjs | diff -u loom.json -
+node record10.mjs long | diff -u long10.json -
+python3 analyze10.py
+for seed in $(seq 12001 12016); do
+  python3 match10.py "$seed"
+done
+```
+
+Pass a single seed to verify10.mjs in place of all for eight trajectories. The WASM check compares aggregate counters, record checkpoints, activity at sampling, fingerprints and the paired assays. The replay generator traces qualifying fragments backwards, verifies surviving IDs at separation and checks activity snapshots in the selected lineage. The matching script builds an instrumented native copy in a temporary directory, verifies each full result row against loom.csv and emits MATCH lines in the column order of matched.tsv.
+
+In loom.csv the first columns identify the panel, seed and engine flags. Generation is maximum cellular descent depth. Depth includes splits with losses. The lossFree and repeat columns apply progressively narrower criteria. Record tick and group refer to recurrence. The final nine fields identify the sample and give descendant cell-ticks, final cell count and final marked group count in each branch. A zero sample tick means no eligible comparison.
