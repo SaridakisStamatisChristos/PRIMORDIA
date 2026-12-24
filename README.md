@@ -1,82 +1,59 @@
-# PRIMORDIA 11.0 · Relay
+# PRIMORDIA 12.0 · Basin
 
-[Play the simulation](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Loom and earlier experiments](LOOM.md) · [Initial trials](confirmation11.csv) · [Independent repeat](replication11.csv)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Experiment plan](PLAN12.md) · [Round data](basin12.csv) · [Donors](donors12.csv) · [Relay and earlier work](RELAY.md)
 
-Choose **11.0 results** to compare transfers and download the data. The live basin retains the Loom dynamics. Relay changes how we test inheritance and reproduction. Cells receive no assigned roles or reward for the measured pattern.
+**Control lineages produced more successful group splits in both landscapes with pool exchange enabled.** In patchy basins the controls averaged 117.2 splits against 60.8 for descendants of groups that had shown division of labor. Changing the resource layout did not significantly change this gap.
 
-**A tendency to recreate division of labor travels through a single simulated genome. We found no reliable increase in successful group reproduction.** In the independent repeat, 173 of 244 clonal trials from pattern donors met the persistence threshold, compared with 105 of 244 matched controls. This difference survived correction for all 16 comparisons. The smaller first sample was inconclusive for clones. Intact and reset persistence passed in both samples.
+## Explore the results
 
-## Independent repeat
+Open **12.0 results** to switch between successful splits and living cells. Expand **Replay a contest** to choose a source and starting position. A worker reconstructs the source, runs the competition and checks eight fingerprints before playback. Mint and gold identify ancestry throughout the replay. A control can develop division of labor later.
 
-61 of 64 source worlds yielded pairs. Seeds 15018, 15036 and 15047 reached tick 80,000 without a match. Each arm has 244 trials per mode. Return and persistence are fractions. Reproduction rows give mean event counts over 1,200 ticks, including early extinctions.
+Try seed 16001 in the patchy landscape. The pattern lineage survives alone in both starting positions. Across all 186 patchy contests with exchange, that happened 60 times. Only the control survived 105 times, both survived 14 times and neither survived seven times. These descriptive counts include both positions for each source.
 
-| Transfer | Outcome | Pattern | Control | Difference | Raw p | Holm p |
+The four Basin options in the main condition picker start free-running worlds. The paired contests and serial transfers run separately in the results panel.
+
+## What changed
+
+- **Direct competition.** We searched 96 new source worlds for the first Relay pair from tick 24,000. The pattern donor had separate exporters and dividers. Its control had no recorded pattern. We matched by group size, age band and region. Seeds 16023, 16071 and 16085 yielded no match by tick 80,000. We reset the cells, retained genomes and put both lineages in one basin, swapping starting sides in a second run.
+- **Complementary resources.** Cells can convert paired resources. Even sites offer uptake coefficients (3,3). Alternating 3 × 2 patches offer (6,0) or (0,6). Total nominal supply is equal across layouts. Local availability, uptake bias and integer rounding affect realized intake. We repeated each layout with pool exchange blocked. Other energy and carbon pathways remain available.
+- **Serial transfers.** Every 400 ticks, up to six groups of at least two cells and age five are sampled uniformly without replacement, including mixed groups. Cells retain their locations, internal state, bonds and genomes in fresh basins. The census and activity history restart. Extinct populations stay extinct.
+- **Selection over generations.** Descendants mutate and compete through eight rounds. Group eligibility creates a bottleneck favoring persistence as a group. No fitness score, cooperation bonus or preference for the activity pattern affects admission, metabolism or reproduction.
+
+## Results
+
+93 matched sources × four conditions × two starting positions = 744 contests and 5,952 round records. The table shows means per contest. Differences are pattern minus control. Successful splits require two or more surviving fragments that grow and contain young cells. We credit the single-ancestry parent. Mixed parents receive no split credit, although their cells contribute to final abundance. Final cells are counted before the last transfer.
+
+| Endpoint | Condition | Pattern | Control | Difference | Raw p | Holm p |
 |---|---|---:|---:|---:|---:|---:|
-| Intact | Return | 0.78689 | 0.68033 | 0.10656 | 0.054122 | 0.4871 |
-| Intact | 292+ ticks | 0.62295 | 0.39754 | 0.22541 | 0.00064112 | 0.0076934 |
-| Intact | Reproductions | 48.77 | 57.398 | -8.627 | 0.21184 | 1 |
-| Intact | Loss-free | 14.172 | 20.279 | -6.1066 | 0.27022 | 1 |
-| Reset | Return | 0.82787 | 0.68033 | 0.14754 | 0.00481 | 0.0481 |
-| Reset | 292+ ticks | 0.65164 | 0.39754 | 0.2541 | 0.00027196 | 0.0035355 |
-| Reset | Reproductions | 51.68 | 59.762 | -8.082 | 0.21952 | 1 |
-| Reset | Loss-free | 15.844 | 19.459 | -3.6148 | 0.56146 | 1 |
-| Single | Return | 0.63115 | 0.5 | 0.13115 | 0.0010831 | 0.011914 |
-| Single | 292+ ticks | 0.48361 | 0.27049 | 0.21311 | 6.9432e-05 | 0.00097205 |
-| Single | Reproductions | 36.086 | 35.959 | 0.12705 | 0.97624 | 1 |
-| Single | Loss-free | 10.795 | 10.889 | -0.094262 | 0.98423 | 1 |
-| Clone | Return | 0.90164 | 0.71311 | 0.18852 | 4.9442e-05 | 0.00074163 |
-| Clone | 292+ ticks | 0.70902 | 0.43033 | 0.27869 | 1.0395e-06 | 1.6632e-05 |
-| Clone | Reproductions | 55.311 | 62.951 | -7.6393 | 0.20248 | 1 |
-| Clone | Loss-free | 16.172 | 20.705 | -4.5328 | 0.38319 | 1 |
+| Splits | Even | 65.022 | 109.33 | -44.306 | 0.0034879 | 0.034879 |
+| Splits | Patchy | 60.817 | 117.24 | -56.419 | 0.00021754 | 0.0026105 |
+| Splits | Even blocked | 68.204 | 104.36 | -36.156 | 0.024866 | 0.19893 |
+| Splits | Patchy blocked | 74.398 | 105.84 | -31.446 | 0.053022 | 0.37115 |
+| Splits | Patch effect | — | — | -12.113 | 0.34163 | 1 |
+| Splits | Interaction | — | — | -16.823 | 0.31555 | 1 |
+| Final cells | Even | 85.065 | 128.28 | -43.22 | 0.013371 | 0.12034 |
+| Final cells | Patchy | 77.188 | 127.16 | -49.973 | 0.0029022 | 0.031924 |
+| Final cells | Even blocked | 99.376 | 110.03 | -10.656 | 0.54678 | 1 |
+| Final cells | Patchy blocked | 97.091 | 106.92 | -9.828 | 0.57784 | 1 |
+| Final cells | Patch effect | — | — | -6.7527 | 0.72834 | 1 |
+| Final cells | Interaction | — | — | -7.5806 | 0.72069 | 1 |
 
-## Initial sample
+We averaged both positions within each source before applying two-sided exact sign flips. This assumes independent sources and sign symmetry under the null. The 12 planned tests share one Holm correction at 5%. Patch effect compares the lineage difference on patchy versus even terrain with exchange enabled. Interaction subtracts the same contrast with exchange blocked.
 
-30 of 32 sources yielded pairs. Seeds 14009 and 14027 had no match. The 720 original records matched all 19 original fields on rerun. Adding clones gave 960 trials. Initial recurrence results were inspected before choosing the testing family. The [replication plan](REPLICATION.md) preceded the independent repeat. The earlier discovery pilot in relay.csv is separate.
+**Interpretation.** Relay showed that the tendency to recreate the pattern can travel through a genome. Basin found no competitive advantage for those donor lineages. Differences between donor genomes, founder sampling, drift and the group bottleneck could contribute. The experiment does not isolate a causal cost of cooperation or separate group selection from cell selection. The two interaction tests provide no clear evidence that pool exchange changed the effect of patchiness.
 
-| Transfer | Outcome | Pattern | Control | Difference | Raw p | Holm p |
-|---|---|---:|---:|---:|---:|---:|
-| Intact | Return | 0.825 | 0.7 | 0.125 | 0.013916 | 0.18091 |
-| Intact | 292+ ticks | 0.575 | 0.35833 | 0.21667 | 0.0024872 | 0.037308 |
-| Intact | Reproductions | 62.9 | 55.425 | 7.475 | 0.61654 | 1 |
-| Intact | Loss-free | 32.717 | 22.442 | 10.275 | 0.54548 | 1 |
-| Reset | Return | 0.88333 | 0.76667 | 0.11667 | 0.098724 | 1 |
-| Reset | 292+ ticks | 0.68333 | 0.35833 | 0.325 | 1.5259e-05 | 0.00024414 |
-| Reset | Reproductions | 69.358 | 55.6 | 13.758 | 0.36506 | 1 |
-| Reset | Loss-free | 36.733 | 21.875 | 14.858 | 0.18838 | 1 |
-| Single | Return | 0.625 | 0.59167 | 0.033333 | 0.66724 | 1 |
-| Single | 292+ ticks | 0.44167 | 0.325 | 0.11667 | 0.1225 | 1 |
-| Single | Reproductions | 42.283 | 42.45 | -0.16667 | 0.98313 | 1 |
-| Single | Loss-free | 19.833 | 17.433 | 2.4 | 0.52695 | 1 |
-| Clone | Return | 0.93333 | 0.83333 | 0.1 | 0.10938 | 1 |
-| Clone | 292+ ticks | 0.68333 | 0.44167 | 0.24167 | 0.0071869 | 0.10062 |
-| Clone | Reproductions | 66.933 | 61.992 | 4.9417 | 0.65664 | 1 |
-| Clone | Loss-free | 34.117 | 25.842 | 8.275 | 0.41351 | 1 |
-
-## What the tests measure
-
-From tick 24,000 we select the first qualifying pair of single-root groups aged at least five ticks, matched on size (3–10 cells), age band and region. One currently has a dedicated exporter and a separate divider. The other has no recorded pattern. Each pair enters four fresh environments under identical rules. The two arms run separately.
-
-- **Intact** retains cell state and relative positions, clearing history and ancestry labels.
-- **Reset** rebuilds cells from their genomes at the same relative positions, clearing bonds and internal state.
-- **Single** samples one reset cell per donor and environment.
-- **Clone** repeats that sampled genome in a horizontal row of the donor's size. Both arms share placement and starting state. The genome is the only donor-specific input that differs within this comparison.
-
-Return requires replacement of all founders by tick 600 with survivors, followed by any qualifying group with both activities during ticks 617–1,200. Persistence requires at least 292 of those 584 ticks in total. Different groups can contribute across ticks. This measures a population's tendency to recreate the pattern, not uninterrupted inheritance by a single group. The result supports genome-mediated transmission within this model. It does not estimate quantitative genetic heritability or identify a causal allele.
-
-Successful reproduction counts splits with at least two surviving fragments that reach age five, exceed their initial size and contain young cells within the observer's 65-tick window. Loss-free additionally requires all parent cells to survive separation. These are counts across the donor's entire descendant population, not per-parent rates. Donors were selected observationally. Direct competition, selection across serial transfers and a causal fitness benefit of specialization remain open. A nonsignificant difference does not establish equivalence.
-
-## Inference and reproduction
-
-Each source contributes one paired contrast averaged across four environments. Exact two-sided sign flips assume independent sources and sign symmetry under the null. Holm correction controls the 16 comparisons separately in each sample at 5%. We did not pool samples. The four environments are repeated measurements.
-
-Run `python3 stats11.py` and `python3 stats11.py --fresh`. To regenerate raw rows, run the following in a disposable copy because fitness11.py instruments relay.rs in place.
+## Reproduce
 
 ```sh
-python3 fitness11.py
-rustc --edition 2021 -O world.rs
-for seed in $(seq 14001 14032) $(seq 15001 15064); do
-  ./world relay "$seed"
-done > trials.log
+rustc --edition 2021 -O --cfg arena12 --test world.rs -o /tmp/tests12
+/tmp/tests12
+rustc --edition 2021 -O --cfg arena12 world.rs -o /tmp/world12
+for seed in $(seq 16001 16096); do /tmp/world12 arena "$seed"; done > /tmp/basin12.log
+sed -n 's/^ARENA//p' /tmp/basin12.log | diff -u <(tail -n +2 basin12.csv) -
+python3 stats12.py
+node verify12.mjs 16001 16096
 ```
 
-Strip the DATA prefix and compare in seed, environment, mode and arm order with the two CSV files excluding headers. MISS marks unmatched worlds. Arm 0 is the pattern donor, arm 1 the control. Modes 0–3 follow the order above. [Initial run](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51617236310) · [Replication](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51617452402) · [Re-export of seeds 15033–34 and 15053–54](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51617518646).
+Use Bash for the comparison. PAIR and MISS lines give donor matches and unmatched sources. Modes 0–3 follow the four condition rows in order. Side 0 starts the pattern lineage on the left. A and B denote pattern and control ancestry. Each CSV row reports that round's splits, living cells, mature group-ticks, activity group-ticks, births, transferred cells and the pre-transfer fingerprint. Charts accumulate splits across rounds. The eighth transfer is recorded for completeness.
+
+[Native campaign](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51619702662) · [Full WebAssembly replay](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51620215281)
