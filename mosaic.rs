@@ -111,7 +111,7 @@ fn mosaic(panel:usize,seed:u32){
  }}
  }
  let s=&w.study;let o=&w.obs;
- let mut row=vec![panel as u64,seed as u64,mask as u64,w.tick as u64,w.generation as u64,w.alive as u64,w.births as u64,o.peak as u64,o.paired as u64,o.depth as u64,record,digest(&w) as u64,s.flux,s.converted,s.crossings,s.offspring as u64,s.repeat as u64,s.recurrent as u64,s.windows as u64];
+ let mut row=vec![panel as u64,seed as u64,mask as u64,w.tick as u64,w.generation as u64,w.alive as u64,w.births as u64,o.peak as u64,o.paired as u64,o.depth as u64,record as u64,digest(&w) as u64,s.flux,s.converted,s.crossings,s.offspring as u64,s.repeat as u64,s.recurrent as u64,s.windows as u64];
  row.extend(s.levels.map(|x|x as u64));
  row.extend(sample.unwrap_or_else(||vec![0;11]));
  let mut line=row.iter().map(|x|x.to_string()).collect::<Vec<_>>();

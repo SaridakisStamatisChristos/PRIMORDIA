@@ -22,6 +22,7 @@ jobs:
           gzip -nc mosaic.rs | base64 -w 512 | sed 's/^/MOSAIC:/'
           gzip -nc world.wasm | base64 -w 512 | sed 's/^/WASM:/'
   campaign:
+    needs: package
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
