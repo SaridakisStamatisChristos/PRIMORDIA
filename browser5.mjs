@@ -26,6 +26,7 @@ for(const [width,height] of [[1280,800],[390,844]]){
  await page.keyboard.press('Escape')
  await page.click('#loom')
  await page.click('#long10')
+ await page.waitForSelector('#frames button:last-child')
  assert.equal(await page.locator('#frames button').count(),15)
  await page.keyboard.press('Escape')
  await page.click('#pulse9')
