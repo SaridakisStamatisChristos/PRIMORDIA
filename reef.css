@@ -58,4 +58,6 @@ dialog p{font-size:14px}
 #labor button{margin-top:9px}
 #key10{font-size:13px;line-height:1.55}
 #arm10{max-width:100%}
-@media(max-width:1320px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}}
+@media(max-width:1510px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}}
+
+#content .bar{flex-wrap:wrap}#pairs th{text-align:left}#content summary{cursor:pointer;color:var(--mint)}

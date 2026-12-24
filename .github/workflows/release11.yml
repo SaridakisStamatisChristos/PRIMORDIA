@@ -1,0 +1,19 @@
+name: Relay verification
+on:
+  push:
+    branches: [feature/primordia-11, main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          python3 stats11.py
+          python3 stats11.py --fresh
+          rustc --edition 2021 -O --test world.rs -o /tmp/tests
+          /tmp/tests
+          npm install --no-save playwright-core
+          python3 -m http.server 8111 &
+          node browser5.mjs

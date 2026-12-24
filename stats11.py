@@ -16,10 +16,12 @@ def exact(d):
     return sum(n for k,n in counts.items() if abs(k)>=abs(sum(d))) / 2**len(d)
 
 assert exact([0,0]) == 1 and exact([1,1,1]) == .25
-with Path(__file__).with_name('confirmation11.csv').open() as f:
+import sys
+fresh = '--fresh' in sys.argv
+with Path(__file__).with_name('replication11.csv' if fresh else 'confirmation11.csv').open() as f:
     rows = [list(map(int,r)) for r in list(csv.reader(f))[1:]]
 sources = sorted({r[0] for r in rows})
-assert set(sources) == set(range(14001,14033)) - {14009,14027}
+assert set(sources) == (set(range(15001,15065)) - {15018,15036,15047} if fresh else set(range(14001,14033)) - {14009,14027})
 data = {(r[0],r[6],r[7],r[3]):r for r in rows}
 assert len(rows)==len(data)==32*len(sources)
 results = []
