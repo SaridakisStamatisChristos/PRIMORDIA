@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 const {instance:{exports:core}}=await WebAssembly.instantiate(await (await fetch('./world.wasm')).arrayBuffer())
 const canvas=$('ocean'), gl=canvas.getContext('webgl2',{alpha:false})
-const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,32+384*30)}
+const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,64+384*34)}
 let selected=-1,field=-1,tool=0,playing=true,rate=1,history=[],watch=false,saved,edited=false
 function renderer(){
  if(!gl){
@@ -10,7 +10,7 @@ function renderer(){
  return a=>{
  for(let i=0;i<384;i++){
  const p=32+i*24,x=i%24*60+30,y=Math.floor(i/24)*60+30
- ctx.fillStyle='hsl(180 60% '+(5+(field===7?a[9249+i*6]:a[p+(field<0?1:field)])/10)+'%)';ctx.fillRect(x-30,y-30,60,60)
+ ctx.fillStyle='hsl(180 60% '+(5+(field>=8?metric(a,i)*2:field===7?a[9249+i*6]:a[p+(field<0?1:field)])/10)+'%)';ctx.fillRect(x-30,y-30,60,60)
  if(a[16]&128&&a[9248+i*6]){ctx.fillStyle=a[9250+i*6]?"gold":"#809094";ctx.fillRect(x-25,y+18,10,7)}
  if(a[p+7]){
  ctx.strokeStyle='#ffbf62';ctx.lineWidth=4
@@ -37,13 +37,18 @@ function renderer(){
  in vec2 uv;
  out vec4 pixel;
  int at(ivec2 q,int k){return texelFetch(data,ivec2(clamp(q.x,0,23)*7+k/4,clamp(q.y,0,15)),0)[k%4];}
- float value(ivec2 q){if(field==7)return float(at(q,4+20))/100.;return field<0?float(at(q,1)+at(q,0)/3)/310.:float(at(q,field))/255.;}
+ float value(ivec2 q){if(field>=8)return float(at(q,27))/100.;if(field==7)return float(at(q,4+20))/100.;return field<0?float(at(q,1)+at(q,0)/3)/310.:float(at(q,field))/255.;}
  float rand(vec2 v){return fract(sin(dot(v,vec2(82.31,17.13)))*4131.7);}
  void main(){
  ivec2 q=ivec2(uv),s=ivec2(floor(uv-.5)); vec2 f=smoothstep(vec2(0),vec2(1),fract(uv-.5));
  float v=mix(mix(value(s),value(s+ivec2(1,0)),f.x),mix(value(s+ivec2(0,1)),value(s+ivec2(1,1)),f.x),f.y);
  vec3 tint=field==3||field==4?vec3(.6,.21,.08):field==6?vec3(.32,.23,.7):field<0?vec3(.015,.17,.18):vec3(.02,.42,.48);
  vec3 col=vec3(.012,.056,.075)+tint*v;
+ if(field<0&&at(q,27)>0){
+ int h=at(q,27);
+ vec3 hue=h==1?vec3(.17,.115,.008):h==2?vec3(.035,.09,.21):h==3?vec3(.005,.15,.13):vec3(.16,.05,.19);
+ col+=hue*(.35+.65*v);
+ }
  vec2 p=fract(uv)-.5;float noise=rand(vec2(q));
  vec2 fleck=fract(uv*3.)-.5;
  float salt=rand(floor(uv*3.));
@@ -83,11 +88,19 @@ function renderer(){
  tex[28*i+24]=a[9249+6*i]
  tex[28*i+25]=a[16]&128?a[9248+6*i]:0
  tex[28*i+26]=a[9250+6*i]
+ tex[28*i+27]=metric(a,i)
  }
  for(const [name,n] of Object.entries({selected,field,focus:watch?(a[0]<2628?6561:a[0]<2693?6604:a[0]<2722?6743:6818):-1}))gl.uniform1i(uniforms[name],n)
  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,168,16,gl.RGBA_INTEGER,gl.INT,tex)
  gl.drawArrays(gl.TRIANGLES,0,3)
  }
+}
+const census=11552,traits=11584
+function metric(a,i){
+ if(!(a[16]&1024))return 0
+ if(field<0)return a[16]&8192?0:1+Number(i%24>=12)+2*Number(i>=192)
+ if(field===10)return a[39+24*i]?Math.round(100*(64+a[traits+4*i+2])/128):0
+ return field===8||field===9?Math.min(100,a[traits+4*i+field-8]*3):0
 }
 const draw=renderer()
 function lines(o){return Object.entries(o).map(([k,v])=>'<div class="line">'+k+'<b>'+v.toLocaleString('en-US')+'</b></div>').join('')}
@@ -99,6 +112,13 @@ function pause(p=true){
  playing=!p;$('play').textContent=p?'▶':'Ⅱ';$('play').ariaLabel=p?'Play':'Pause'}
 function show(){
  const a=get();draw(a)
+ const modern=!!(a[16]&1024)
+ $('study').hidden=!modern
+ $('biomes').hidden=!modern||!!(a[16]&8192)||field!==-1
+ if(modern){
+ const s=a.subarray(census,census+19)
+ $('levels').innerHTML=lines({'Pool transfers':s[0],'Paired reactions':s[1],'Zone crossings':s[2],'Repeat cycles':s[5],'Shape matches':s[4]+' / '+s[3]})
+ }
  const tide=!!(a[16]&128)
  $('tide').hidden=!tide
  $('direction').textContent=['→ East','↓ South','← West','↑ North'][a[31]]+' current'
@@ -111,7 +131,7 @@ function show(){
 
  if(!a[1])pause()
  $('status').textContent=(!a[1]?'Extinct':playing?'Live':'Paused')+' · '+(gl?'WebGL2':'Canvas')+(edited?' · edited':'')
- $('name').textContent=watch?'Family 30':(a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
+ $('name').textContent=watch?'Family 30':(modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
  $('clock').textContent='Tick '+a[0].toLocaleString('en-US')
  $('total').textContent=a[1];$('living').textContent=a[17]+' groups'
  $('gen').textContent='Peak gen '+a[2]
@@ -121,6 +141,10 @@ function show(){
  if(selected>=0){
  const p=32+selected*24
  $('detail').textContent=(a[p+7]?'Cell '+a[p+7]+' · founder '+a[p+8]+' · gen '+a[p+9]+' · energy '+a[p+10]+' · reserves '+a[p+11]+' · '+a[p+18]+' regulatory links · group '+a[p+16]+' ('+a[p+21]+' cells)':'Empty site')+' · minerals '+a[p+1]+' · oxygen '+a[p+2]+' · signal '+a[p+6]+(tide?' · sediment '+a[9249+6*selected]+' · grip '+a[9252+6*selected]+' · enzyme '+a[9253+6*selected]:'')
+ if(modern&&a[p+7]){
+ const t=traits+4*selected
+ $('detail').textContent+=' · A/B '+a[t]+'/'+a[t+1]+' · mark '+a[t+2]+' · axis '+['→','↓','←','↑'][a[t+3]]
+ }
  }
  const ctx=$('trend').getContext('2d')
  if(history.at(-1)?.[0]!==a[0])history.push([a[0],a[1]])
@@ -131,6 +155,8 @@ function show(){
 }
 function start(seed,mask,replay=false){
  target=0
+ for(const o of Array.from($('field').options).slice(9))o.disabled=!(mask&1024)
+ if(field>=8&&!(mask&1024)){field=-1;$('field').selectedIndex=0}
  core.init(seed,mask);watch=replay;selected=-1;history=[];edited=false
  $('number').value=seed;$('mask').value=mask;$('load').disabled=true
  $('detail').textContent=watch?'Seed 6047 · Watch for splits at ticks 2628, 2693 and 2722.':'Inspect a site to follow its occupants. Warm colors indicate higher heat or waste. Brighter shades show more of the selected resource.'
@@ -158,7 +184,8 @@ canvas.onclick=e=>{
 $('save').onclick=()=>{core.save();saved={history:history.slice(),watch,edited};$('load').disabled=false;$('detail').textContent='Checkpoint saved for this tab until restart or reload.'}
 $('load').onclick=()=>{core.restore();history=saved.history.slice();watch=saved.watch;edited=saved.edited;pause();show()}
 function modal(html){$('content').innerHTML=html;$('modal').showModal()}
-$('info').onclick=()=>modal(`<h2>Estuary guide</h2><p>Max runs small batches and yields to your browser between frames. The live rate measures simulation ticks per second. +10,000 stops at the requested tick unless you pause, change speed or the population dies out. Long runs lets you reconstruct an archived checkpoint. Starting one clears the current world and checkpoint.</p>
+$('info').onclick=()=>modal(`<h2>Mosaic guide</h2><p>Four connected zones adjust light, minerals and oxygen. Cells spend minerals to fill B and use light to fill A. One unit of each powers a reaction. A cell can make both, or trade through a bond if both endpoints open their channels. No group earns a reward.</p>
+<p>Select Pool A, Pool B or Developmental mark to map local differences. A mark can change metabolism and steer the next division along an inherited axis. Inspect under Selection shows how adhesion changes across 100-tick windows.</p><p>Max runs small batches and yields to your browser between frames. The live rate measures simulation ticks per second. +10,000 stops at the requested tick unless you pause, change speed or the population dies out. Long runs lets you reconstruct an archived checkpoint. Starting one clears the current world and checkpoint.</p>
 <p>Grey stones mark rock. Gold stones show a cell gripping rock. Grip resists drift through physical links. During a surge the downstream boundary opens and cells can be swept out. Sediment arrives upstream. A cell can release carbon from sediment at an energy cost, and any nearby cell can use it.</p>
 <p>Select a site, then choose Compare adhesion to track that group through two versions of the next 600 ticks. The comparison disables bonding only for the marked cells and their descendants. No other rule changes. The worker leaves your basin and checkpoint intact.</p>
 <p>36 solitary founders begin with identical genes. Each cell gathers resources, consumes carbon and oxygen, and pays for movement, bonds and its regulatory network. Only individual cells divide. Mutation can change what their descendants do.</p>
@@ -178,7 +205,8 @@ $('research').onclick=async()=>{
 }
 const params=new URLSearchParams(location.search)
 const cycle=params.has('cycles')
-start(cycle?6047:(Number(params.get('world'))>>>0)||8101,cycle||params.has('world')&&!params.has('tide')?0:128,cycle)
+const legacy=params.has('world')||params.has('tide')
+start(cycle?6047:(Number(params.get('mosaic')||params.get('world'))>>>0)||(legacy?8101:9101),cycle?0:legacy?(params.has('tide')?128:0):1152,cycle)
 let last=0
 function seek(tick){
  if(!get()[1])return
@@ -299,3 +327,34 @@ $('estuary').onclick=async()=>{
  $('sample').onclick=()=>testGroup({seed:8101,mask:128,tick:1013,body:2827})
 }
 if(params.has('chain'))story()
+
+const conditions=['Full mosaic','No pool exchange','Reset polarity','Even inputs','No bonds','No paired pathway']
+$('analyze').onclick=()=>{
+ const a=get(),s=a.subarray(census,census+19)
+ const score=n=>(n/1e6).toFixed(5)
+ const values=['Between groups','Within groups','Transmission','Net change']
+ modal('<small>Adhesion · seed '+(a[15]>>>0)+'</small><h2>Selection across levels</h2><p>'+s[6]+' completed windows of 100 ticks. The first reading appears at tick 200. Values measure change in the mean inherited adhesion trait per window.</p>'+
+ '<table><tr><th>Contribution</th><th>Latest</th><th>Average</th></tr>'+values.map((name,i)=>'<tr><td>'+name+'</td><td>'+score(s[15+i])+'</td><td>'+score(s[11+i])+'</td></tr>').join('')+'</table>'+
+ '<p>Between groups measures which starting groups left more living descendants per cell. Within groups measures differences between cells in each starting group. Transmission captures changes between parent and descendant traits. Single cells count as groups of one.</p>'+
+ '<h3>Confirmed regrowth by depth</h3>'+lines({'First cycle':s[7],'Second':s[8],'Third':s[9],'Fourth or later':s[10]})+
+ '<p>Shape matches count fragments with the parent’s size, bond count, bounding dimensions and number of tips at confirmation. These properties can recur by chance.</p>')
+}
+$('mosaic').onclick=async()=>{
+ const rows=(await(await fetch('./mosaic.csv')).text()).trim().split('\n').slice(1).map(s=>s.split(',').map(Number))
+ const panels=conditions.map((_,i)=>rows.filter(r=>r[0]===i))
+ modal('<small>7.0 · 50 matched seeds</small><h2>Mosaic experiments</h2><table><tr><th>Condition</th><th>Cycles</th><th>Depth</th><th>Intact wins</th></tr>'+
+ panels.map((a,i)=>'<tr><td>'+conditions[i]+'</td><td>'+a.reduce((n,r)=>n+r[8],0)+'</td><td>'+Math.max(...a.map(r=>r[9]))+'</td><td>'+(i===4?'—':a.filter(r=>r[26]>r[30]).length+' / '+a.filter(r=>r[23]).length)+'</td></tr>').join('')+
+ '</table><p>Cycles count successful split and regrowth events. Depth follows successive events in one branch. An intact win means more descendant cell-ticks over 600 ticks than the paired copy with bonding disabled for the sampled lineage.</p>'+
+ '<h3>Reconstruct a world</h3><select id="panel" aria-label="Treatment">'+conditions.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select> <select aria-label="Seed" id="sampleSeed">'+panels[0].map((r,i)=>'<option value="'+i+'">'+r[1]+'</option>').join('')+'</select> <button class="primary" id="peak">Run to record</button>'+
+ '<p id="runSummary"></p><p>Starting a run replaces the active world and its checkpoint. Runs without cycles advance to the final tick.</p><a href="mosaic.csv">Raw CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA">Methods</a>')
+ const current=()=>panels[+$('panel').value][+$('sampleSeed').value]
+ const summary=()=>{
+ const r=current()
+ $('runSummary').textContent='Depth '+r[9]+' · tick '+(r[10]||r[3])+' · '+r[12].toLocaleString('en-US')+' units exchanged over the complete run.'
+ }
+ $('sampleSeed').value=panels[0].reduce((best,r,i,a)=>r[9]>a[best][9]?i:best,0)
+ $('panel').onchange=$('sampleSeed').onchange=summary;summary()
+ $('peak').onclick=()=>{
+ const r=current();$('modal').close();start(r[1],r[2]);seek(r[10]||r[3])
+ }
+}

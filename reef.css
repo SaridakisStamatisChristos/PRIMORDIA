@@ -37,3 +37,9 @@ dialog p{font-size:14px}
 #pace{color:var(--mint);font-size:12px;font-variant-numeric:tabular-nums}
 #pick{max-width:100%;margin-bottom:8px}
 @media(max-width:540px){section>.bar:first-child{flex-wrap:wrap}.rates{width:100%}.rates button{flex:1}#pace{order:3;flex-basis:100%}}
+.biomes{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;color:#b1cccf;font-size:12px;padding:10px 0 0}
+.biomes[hidden]{display:none}
+.biomes span:first-child{color:#ffd69c}.biomes span:nth-child(2){color:#9bc9ff}.biomes span:nth-child(3){color:#6af0da}.biomes span:last-child{color:#dfbaff}
+#analyze{font-size:12px;padding:6px 10px}
+#panel,#sampleSeed{margin-bottom:8px}
+@media(max-width:850px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}header button{padding:7px}}
