@@ -1,0 +1,21 @@
+name: Independent Basin tradeoff test
+on:
+  push:
+    branches: [research/basin-fitness]
+    paths: ['.github/workflows/tradeoff.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [18001,18013,18025,18037,18049,18061,18073,18085,18097,18109,18121,18133,18145,18157,18169,18181,18193,18205,18217,18229,18241,18253,18265,18277]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          bash instrument.sh
+          start=${{ matrix.seed }}
+          old=$((16001+(start-18001)/3))
+          { seq "$old" "$((old+3))"; seq "$start" "$((start+11))"; } | xargs -P 2 -I@ ./study arena @
