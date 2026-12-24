@@ -5,20 +5,18 @@ on:
 permissions:
   contents: read
 jobs:
-  campaign:
+  package:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        panel: [0,1,2,3,4,5,6,7]
-        part: [0,1]
     steps:
       - uses: actions/checkout@v6
       - run: |
+          rustup target add wasm32-unknown-unknown
+          rustfmt --edition 2021 world.rs
+          rustc --edition 2021 -O --test world.rs -o tests
+          ./tests
           rustc --edition 2021 -O world.rs
-          p=${{ matrix.panel }}
-          n=15
-          if [[ $p == 5 || $p == 6 ]]; then n=25; fi
-          if [[ $p == 7 ]]; then n=10; fi
-          a=$((n * ${{ matrix.part }}))
-          ./world $p $((a+1)) $((a+n))
+          ./world check
+          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o world.wasm
+          sha256sum world.wasm world.rs
+          gzip -nc world.rs | base64 -w 512 | sed 's/^/SOURCE:/'
+          gzip -nc world.wasm | base64 -w 512 | sed 's/^/WASM:/'

@@ -377,3 +377,54 @@ fn main(){
  let p=args[1].parse().unwrap();
  for k in args[2].parse::<u32>().unwrap()..=args[3].parse().unwrap(){campaign(p,k)}
 }
+#[cfg(target_arch="wasm32")]
+mod browser{
+ use super::*;
+ use std::cell::RefCell;
+ thread_local!{
+ static SEA:RefCell<World>=RefCell::new(World::new(1,0,Genome::plain()));
+ static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;32+N*24]);
+ static SAVE:RefCell<Option<World>>=RefCell::new(None);
+ }
+ #[no_mangle]pub extern "C" fn init(seed:u32,mask:u32){SEA.with(|s|*s.borrow_mut()=World::new(seed,mask,Genome::plain()));SAVE.with(|s|*s.borrow_mut()=None)}
+ #[no_mangle]pub extern "C" fn run(n:u32){SEA.with(|s|{let mut w=s.borrow_mut();for _ in 0..n{w.step()}})}
+ #[no_mangle]pub extern "C" fn fingerprint()->u32{SEA.with(|s|digest(&s.borrow()))}
+ #[no_mangle]pub extern "C" fn save(){SEA.with(|s|SAVE.with(|v|*v.borrow_mut()=Some(s.borrow().clone())))}
+ #[no_mangle]pub extern "C" fn restore(){SAVE.with(|v|if let Some(w)=&*v.borrow(){SEA.with(|s|*s.borrow_mut()=w.clone())})}
+ #[no_mangle]pub extern "C" fn intervene(i:usize,k:u32){
+ if i>=N{return}
+ SEA.with(|s|{let mut w=s.borrow_mut();
+ if k==1{w.grid[i][1]=255;w.grid[i][5]=255}
+ if k==2{w.lose(i);w.obs.pending.clear();w.obs.prev.clear();for c in w.cells.iter_mut().flatten(){c.body=0}w.alive=w.cells.iter().flatten().count()}
+ })}
+ #[no_mangle]pub extern "C" fn view()->*const i32{
+ SEA.with(|s|VIEW.with(|v|{
+ let w=s.borrow();let o=&w.obs;let mut data=v.borrow_mut();data.fill(0);
+ let vals=[w.tick,w.alive as u32,w.generation,w.births,w.kills,o.peak as u32,o.paired,o.depth,o.singles,o.mixed,o.transfers as u32,o.merges,o.splits,o.oldest,o.similar,w.seed,w.mask,o.prev.values().filter(|x|x.size>1).count() as u32,o.prev.values().map(|x|x.size).max().unwrap_or(0) as u32];
+ for (i,x) in vals.iter().enumerate(){data[i]=*x as i32}
+ if let Some(e)=o.events.last(){for (i,x) in e.iter().enumerate(){data[20+i]=*x as i32}}
+ for i in 0..N{
+ let p=32+24*i;data[p..p+7].copy_from_slice(&w.grid[i]);
+ if let Some(c)=&w.cells[i]{
+ let b=o.prev.get(&c.body);
+ data[p+7..p+24].copy_from_slice(&[c.id as i32,c.root as i32,c.gen as i32,c.e,c.c,c.b as i32,c.job,c.radius(0),c.radius(1),c.body as i32,c.stress,c.dna.net.len() as i32,c.age,c.mem[0],b.map_or(1,|b|b.size as i32),b.map_or(0,|b|b.depth as i32),c.trait_at(0)]);
+ }}
+ data.as_ptr()
+ }))
+ }
+}
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]fn unselected(){let w=World::new(31,0,Genome::plain());assert!(w.cells.iter().flatten().all(|c|c.b==0&&c.dna.net.is_empty()&&c.dna.g==[0;16]))}
+ #[test]fn shielding(){let mut w=World::new(2,0,Genome::plain());w.cells.fill(None);for i in 2..5{w.cells[i]=Some(Cell::new(i as u32,Genome::plain()))}w.graze(0,0);assert!(w.cells[2].is_none()&&w.cells[3].is_some());w.mask=1;w.graze(0,0);assert!(w.cells[4].is_none())}
+ #[test]fn repeat(){let mut w=World::new(5021,0,Genome::plain());for _ in 0..234{w.step()}let mut q=w.clone();q.obs.depth=650;for _ in 0..100{w.step();q.step()}q.obs.depth=w.obs.depth;assert_eq!(digest(&w),digest(&q))}
+ #[test]fn bonds(){for mask in [0,SOLO,CLOSED,REG]{let mut w=World::new(5003,mask,Genome::plain());for _ in 0..400{
+ w.step();for (i,x) in w.cells.iter().enumerate(){if let Some(c)=x{
+ assert!(c.e>0&&c.c>=0);for d in 0..4{if c.b&(1<<d)!=0{assert_ne!(w.cells[near(i,d)].as_ref().unwrap().b&(1<<(d^2)),0)}}
+ if mask==REG{assert!(c.dna.net.is_empty())}
+ }}}
+ if mask==SOLO{assert_eq!(w.obs.peak,0)}
+ if mask==CLOSED{assert_eq!(w.obs.transfers,0)}
+ }}
+}
