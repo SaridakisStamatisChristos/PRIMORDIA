@@ -1,0 +1,28 @@
+name: Check Pulse trajectories
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/primordia-9]
+    paths: ['**.rs','world.wasm','pulse.csv','pulse.json','free.json','response.json','verify9.mjs','record9.mjs','.github/workflows/check9.yml']
+  pull_request:
+    paths: ['**.rs','world.wasm','pulse.csv','pulse.json','free.json','response.json','verify9.mjs','record9.mjs']
+permissions:
+  contents: read
+jobs:
+  pulse-replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [11001,11002,11003,11004,11005,11006,11007,11008,11009,11010,11011,11012]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: node verify9.mjs ${{ matrix.seed }}
+      - if: matrix.seed == 11001
+        run: |
+          node record9.mjs > /tmp/record.json
+          cmp pulse.json /tmp/record.json
+          for file in free response; do
+            node record9.mjs "$file" > /tmp/record.json
+            cmp "$file.json" /tmp/record.json
+          done

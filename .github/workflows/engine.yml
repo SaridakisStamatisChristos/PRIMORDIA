@@ -73,3 +73,4 @@ jobs:
           cmp losses.csv /tmp/losses.csv
           python3 lifespan.py varied 5 10124 10124 --check
           python3 lifespan.py uncapped 0 10119 10119 --check
+
