@@ -1,32 +1,34 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRIMORDIA 5.0 · Evolution laboratory</title>
+<title>PRIMORDIA 6.0 · Evolution laboratory</title>
 <meta name="theme-color" content="#061518"><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
 <script>if(/(?:^|[?&])(replay|seed)=/.test(location.search))location.replace('./classic.html'+location.search)</script>
 <link rel="stylesheet" href="reef.css"></head>
 <body>
-<header><img alt="" src="icon.svg" width="38"><strong>PRIMORDIA</strong><small>5.0</small><span></span>
-<a href="classic.html">4.0 sandbox</a><button id="info">Guide</button><button id="research">300 worlds</button></header>
+<header><img alt="" src="icon.svg" width="38"><strong>PRIMORDIA</strong><small>6.0</small><span></span>
+<a href="classic.html">4.0 sandbox</a><button id="info">Guide</button><button id="research">5.0 data</button><button class="primary" id="estuary">6.0 results</button></header>
 <main><section>
 <div class="bar"><div><small id="status">Loading Rust engine</small><h1 id="name">Tidal basin</h1></div>
 <div class="bar rates"><button id="play" aria-label="Pause">Ⅱ</button><button id="step" title="Single tick">+1</button><button data-rate="1" class="on">1×</button><button data-rate="8">8×</button><button data-rate="40">40×</button></div></div>
+<div class="bar tide" id="tide"><span id="direction"></span><span id="surge"></span></div>
 <div id="water"><canvas id="ocean" width="1440" height="960" aria-label="Simulation grid. Select a location for inspection."></canvas></div>
 <div class="bar legend"><span><i></i> Cell <i></i> Bonded <i></i> Link</span><span id="clock"></span></div>
-<div class="bar controls"><select aria-label="Environmental field" id="field"><option value="-1">Habitat</option><option>Light</option><option>Minerals</option><option>Oxygen</option><option>Waste</option><option>Heat</option><option>Organic carbon</option><option>Signal</option></select>
+<div class="bar controls"><select aria-label="Environmental field" id="field"><option value="-1">Habitat</option><option>Light</option><option>Minerals</option><option>Oxygen</option><option>Waste</option><option>Heat</option><option>Organic carbon</option><option>Signal</option><option>Sediment</option></select>
 <button class="on" data-tool="0">Inspect</button><button data-tool="1">Feed</button><button data-tool="2">Remove</button>
 <button id="save">Checkpoint</button><button id="load" disabled>Restore</button></div>
+<div class="bar fork"><button id="probe">Compare adhesion</button><span id="hint">Select a group or compare a recorded sample.</span></div>
 <p id="detail" aria-live="polite">Select a cell to inspect its energy, ancestry and local conditions.</p>
 </section>
 <aside>
 <article><div class="bar"><small>Population</small><small id="gen"></small></div>
 <div class="bar"><b id="total">—</b><span id="living"></span></div>
 <canvas id="trend" width="580" height="110" aria-label="Recent population samples"></canvas>
-<div id="counts"></div></article>
+<div id="counts"></div><div id="flow"></div></article>
 <article><small>Collective descent</small><div id="metrics"></div>
-<p id="event"></p><button id="watch">▶ &nbsp; Replay three cycles</button></article>
+<p id="event"></p><button id="chain" class="primary">▶ Replay ten cycles</button><button id="watch">5.0 replay</button></article>
 <article><small>Start a world</small>
 <form id="new"><input type="number" aria-label="Seed" id="number" min="1" max="4294967295" required value="6047">
-<select aria-label="Condition" id="mask"><option value="0">All mechanisms</option><option value="1">Piercing predation</option><option value="2">Uniform resources</option><option value="4">No network</option><option value="8">Fixed division</option><option value="16">Freeze edits in groups</option><option value="32">No adhesion</option><option value="64">Closed channels</option></select>
+<select aria-label="Condition" id="mask"><option value="128">Tidal estuary</option><option value="384">Calm estuary</option><option value="640">Frequent tides</option><option value="160">Tidal · no adhesion</option><option value="416">Calm · no adhesion</option><option value="672">Frequent · no adhesion</option><option value="192">Tidal · closed channels</option><option value="0">5.0 · all mechanisms</option><option value="1">5.0 · piercing</option><option value="2">5.0 · uniform</option><option value="4">5.0 · no network</option><option value="8">5.0 · fixed division</option><option value="16">5.0 · frozen edits</option><option value="32">5.0 · no adhesion</option><option value="64">5.0 · closed channels</option></select>
 <button class="primary">Start</button></form>
 <p>Starting a world clears the in-memory checkpoint. The original sandbox keeps its own saves.</p></article>
 </aside></main>

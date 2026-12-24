@@ -57,14 +57,19 @@ struct Link {
 }
 #[derive(Clone)]
 struct Genome {
-    grip:i32, enzyme:i32, recognition:i32,
+    grip: i32,
+    enzyme: i32,
+    recognition: i32,
     g: [i32; 16],
     net: Vec<Link>,
 }
 impl Genome {
     fn plain() -> Self {
         Self {
-            g: [0; 16], grip:0, enzyme:0, recognition:0,
+            g: [0; 16],
+            grip: 0,
+            enzyme: 0,
+            recognition: 0,
             net: vec![],
         }
     }
@@ -104,7 +109,7 @@ impl Genome {
 }
 #[derive(Clone)]
 struct Cell {
-    tag:bool,
+    tag: bool,
     id: u32,
     root: u32,
     gen: u32,
@@ -122,7 +127,8 @@ struct Cell {
 impl Cell {
     fn new(id: u32, dna: Genome) -> Self {
         Self {
-            tag:false, id,
+            tag: false,
+            id,
             root: id,
             gen: 0,
             age: 0,
@@ -205,7 +211,10 @@ struct Observer {
 }
 #[derive(Clone)]
 struct World {
-    silt:[i32;N], washed:u32, released:u32, isolate:bool,
+    silt: [i32; N],
+    washed: u32,
+    released: u32,
+    isolate: bool,
     tick: u32,
     seed: u32,
     mask: u32,
@@ -230,7 +239,10 @@ const CLOSED: u32 = 64;
 impl World {
     fn new(seed: u32, mask: u32, genome: Genome) -> Self {
         let mut w = World {
-            silt:[28;N],washed:0,released:0,isolate:false,
+            silt: [28; N],
+            washed: 0,
+            released: 0,
+            isolate: false,
             tick: 0,
             seed,
             mask,
@@ -349,9 +361,13 @@ impl World {
                     + (a.stress - b.stress).abs()
                     + (a.trait_at(3) - b.trait_at(3)).abs() / 3;
                 let limit = affinity + elastic + (a.trait_at(4) + b.trait_at(4)) / 4;
-                let accepts = self.mask & ESTUARY == 0 || linked ||
-                    (a.dna.g[1]-b.dna.g[1]).abs() <= 12-a.dna.recognition.max(b.dna.recognition)/4;
-                let active = self.mask & SOLO == 0 && accepts && !(self.isolate && (a.tag||b.tag))
+                let accepts = self.mask & ESTUARY == 0
+                    || linked
+                    || (a.dna.g[1] - b.dna.g[1]).abs()
+                        <= 12 - a.dna.recognition.max(b.dna.recognition) / 4;
+                let active = self.mask & SOLO == 0
+                    && accepts
+                    && !(self.isolate && (a.tag || b.tag))
                     && if linked {
                         limit > tension && affinity >= -4
                     } else {
@@ -418,26 +434,45 @@ impl World {
     }
     fn motion(&mut self) {
         let flow = (self.tick / 70 % 4) as usize;
-        let surge=self.surge();
-        let storm = if self.mask & ESTUARY!=0{surge}else{self.tick % 233 < 12};
+        let surge = self.surge();
+        let storm = if self.mask & ESTUARY != 0 {
+            surge
+        } else {
+            self.tick % 233 < 12
+        };
         for group in self.components() {
             let mut force = [0i32; 4];
             let mut drag = 0;
             for &i in &group {
                 let c = self.cells[i].as_ref().unwrap();
                 force[c.a as usize] += c.trait_at(6).max(0);
-                let exposed=near(i,flow^2)==i || self.cells[near(i,flow^2)].is_none();
-                force[flow] += if surge {if exposed{29}else{3}}else if storm {22}else{2};
-                if self.anchors(i) {drag+=80+c.dna.grip.max(0)*3;}
+                let exposed = near(i, flow ^ 2) == i || self.cells[near(i, flow ^ 2)].is_none();
+                force[flow] += if surge {
+                    if exposed {
+                        29
+                    } else {
+                        3
+                    }
+                } else if storm {
+                    22
+                } else {
+                    2
+                };
+                if self.anchors(i) {
+                    drag += 80 + c.dna.grip.max(0) * 3;
+                }
                 drag += 6 + c.b.count_ones() as i32 * 2 + c.radius(flow + 1) / 4;
             }
             let d = (0..4).max_by_key(|&d| force[d] - force[d ^ 2]).unwrap();
             if self.r.draw(drag as u32) >= force[d] - force[d ^ 2] {
                 continue;
             }
-            if surge && d==flow && group.iter().any(|&i|near(i,d)==i) {
+            if surge && d == flow && group.iter().any(|&i| near(i, d) == i) {
                 for &i in &group {
-                    if near(i,d)==i {self.lose(i);self.washed+=1;}
+                    if near(i, d) == i {
+                        self.lose(i);
+                        self.washed += 1;
+                    }
                 }
                 continue;
             }
@@ -472,7 +507,9 @@ impl World {
         if self.env.draw(10) < 3 {
             self.graze(axis, line)
         }
-        if self.mask&ESTUARY!=0{self.water()}
+        if self.mask & ESTUARY != 0 {
+            self.water()
+        }
         self.links();
         self.motion();
         let offset = self.r.draw(N as u32) as usize;
@@ -500,14 +537,18 @@ impl World {
             c.job = photo + organic - respiration;
             let release = c.trait_at(11).max(0);
             t[6] += release;
-            let upkeep = 2 + if self.mask&ESTUARY!=0{(c.dna.enzyme+c.mem[1]).max(0)/10 + (c.dna.grip+c.mem[2]).max(0)/16}else{0}
-                + (fixed + gather + burn) / 9
-                + c.b.count_ones() as i32 / 2
-                + release / 12
-                + c.trait_at(6).max(0) / 12
-                + (c.dna.net.len() as i32 + 1) / 2
-                + (t[4] - 112 - c.trait_at(12)).abs() / 38
-                + t[3] / 48;
+            let upkeep =
+                2 + if self.mask & ESTUARY != 0 {
+                    (c.dna.enzyme + c.mem[1]).max(0) / 10 + (c.dna.grip + c.mem[2]).max(0) / 16
+                } else {
+                    0
+                } + (fixed + gather + burn) / 9
+                    + c.b.count_ones() as i32 / 2
+                    + release / 12
+                    + c.trait_at(6).max(0) / 12
+                    + (c.dna.net.len() as i32 + 1) / 2
+                    + (t[4] - 112 - c.trait_at(12)).abs() / 38
+                    + t[3] / 48;
             c.e = (c.e + respiration * 3 - upkeep).min(190);
             c.stress =
                 (c.stress * 2 / 3 + c.b.count_ones() as i32 + (c.trait_at(3).abs() / 8)).min(90);
@@ -548,16 +589,19 @@ impl World {
             let mut dna = p.dna.clone();
             if self.mask & CONFLICT == 0 || p.b == 0 {
                 dna.edit(&mut self.r, mate.as_ref(), self.mask & REG == 0);
-                if self.mask&ESTUARY!=0{
-                    for gene in [&mut dna.grip,&mut dna.enzyme,&mut dna.recognition]{
-                        if self.r.draw(100)<5{*gene=(*gene+self.r.draw(25)-12).clamp(-64,64)}
+                if self.mask & ESTUARY != 0 {
+                    for gene in [&mut dna.grip, &mut dna.enzyme, &mut dna.recognition] {
+                        if self.r.draw(100) < 5 {
+                            *gene = (*gene + self.r.draw(25) - 12).clamp(-64, 64)
+                        }
                     }
                 }
             }
             self.uid += 1;
             self.births += 1;
             let mut c = Cell::new(self.uid, dna);
-            c.tag=p.tag; c.root = p.root;
+            c.tag = p.tag;
+            c.root = p.root;
             c.gen = p.gen + 1;
             c.a = d as i32;
             self.generation = self.generation.max(c.gen);
@@ -572,7 +616,10 @@ impl World {
             p.c -= c.c;
             c.mem = p.mem.map(|v| (v * 3 / 4 + asym / 4).clamp(-64, 64));
             p.mem = p.mem.map(|v| v * 3 / 4 - asym / 4);
-            if self.mask & SOLO == 0 && !(self.isolate&&p.tag) && p.trait_at(0).min(c.trait_at(0)) > 0 {
+            if self.mask & SOLO == 0
+                && !(self.isolate && p.tag)
+                && p.trait_at(0).min(c.trait_at(0)) > 0
+            {
                 p.b |= 1 << d;
                 c.b = 1 << (d ^ 2);
             }
@@ -748,10 +795,17 @@ fn digest(w: &World) -> u32 {
     ] {
         add(a)
     }
-    if w.mask & ESTUARY!=0{
-        add(w.washed);add(w.released);
-        for &s in &w.silt{add(s as u32)}
-        for c in w.cells.iter().flatten(){for v in [c.dna.grip,c.dna.enzyme,c.dna.recognition]{add(v as u32)}}
+    if w.mask & ESTUARY != 0 {
+        add(w.washed);
+        add(w.released);
+        for &s in &w.silt {
+            add(s as u32)
+        }
+        for c in w.cells.iter().flatten() {
+            for v in [c.dna.grip, c.dna.enzyme, c.dna.recognition] {
+                add(v as u32)
+            }
+        }
     }
     for (i, t) in w.grid.iter().enumerate() {
         for &x in t {
@@ -857,11 +911,11 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
-    if args[1]=="tide"{
-        for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap(){
-            estuary(args[2].parse().unwrap(),seed)
+    if args[1] == "tide" {
+        for seed in args[3].parse::<u32>().unwrap()..=args[4].parse().unwrap() {
+            estuary(args[2].parse().unwrap(), seed)
         }
-        return
+        return;
     }
     if args[1] == "check" {
         let mut w = World::new(5021, 0, Genome::plain());
@@ -900,8 +954,12 @@ mod browser {
         })
     }
     #[no_mangle]
-    pub extern "C" fn label(id:u32, cut:u32){
-        SEA.with(|s|{let mut w=s.borrow_mut(); w.mark(id);w.isolate=cut!=0;})
+    pub extern "C" fn label(id: u32, cut: u32) {
+        SEA.with(|s| {
+            let mut w = s.borrow_mut();
+            w.mark(id);
+            w.isolate = cut != 0;
+        })
     }
     #[no_mangle]
     pub extern "C" fn fingerprint() -> u32 {
@@ -973,23 +1031,27 @@ mod browser {
                 for (i, x) in vals.iter().enumerate() {
                     data[i] = *x as i32
                 }
-                data[26]=w.washed as i32;
-                data[27]=w.released as i32;
-                data[28]=i32::from(w.surge());
-                let (tagged,clusters)=w.tagged_counts();
-                data[29]=tagged as i32;data[30]=clusters as i32;
-                data[31]=(w.tick/70%4) as i32;
+                data[26] = w.washed as i32;
+                data[27] = w.released as i32;
+                data[28] = i32::from(w.surge());
+                let (tagged, clusters) = w.tagged_counts();
+                data[29] = tagged as i32;
+                data[30] = clusters as i32;
+                data[31] = (w.tick / 70 % 4) as i32;
                 if let Some(e) = o.events.last() {
                     for (i, x) in e.iter().enumerate() {
                         data[20 + i] = *x as i32
                     }
                 }
                 for i in 0..N {
-                    let base=32+24*N+6*i;
-                    data[base]=i32::from(rock(i,w.seed));data[base+1]=w.silt[i];
-                    if let Some(c)=&w.cells[i]{
-                        data[base+2]=i32::from(w.anchors(i));data[base+3]=i32::from(c.tag);
-                        data[base+4]=c.dna.grip;data[base+5]=c.dna.enzyme;
+                    let base = 32 + 24 * N + 6 * i;
+                    data[base] = i32::from(rock(i, w.seed));
+                    data[base + 1] = w.silt[i];
+                    if let Some(c) = &w.cells[i] {
+                        data[base + 2] = i32::from(w.anchors(i));
+                        data[base + 3] = i32::from(c.tag);
+                        data[base + 4] = c.dna.grip;
+                        data[base + 5] = c.dna.enzyme;
                     }
                     let p = 32 + 24 * i;
                     data[p..p + 7].copy_from_slice(&w.grid[i]);

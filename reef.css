@@ -22,3 +22,14 @@ dialog{margin:auto;max-width:min(700px,94vw);max-height:85dvh;color:inherit;padd
 table{width:100%;text-align:right;font-size:13px;border-collapse:collapse}td,th{padding:7px 3px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:15px;gap:4px}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}#water{max-width:100%}}
 @media(max-width:610px){header{height:auto;flex-wrap:wrap;padding:12px;gap:9px}header img{width:27px}strong{font-size:15px;letter-spacing:3px}header span{flex-basis:100%;height:0}header a{margin-right:auto}button,select{padding:8px;font-size:12px}aside{display:block}h1{font-size:18px}.rates{gap:3px}.legend{font-size:11px}small{font-size:10px}i{margin-left:3px}dialog{padding:14px}table{font-size:11px}}
+.tide,.fork{font-size:13px;color:var(--muted);gap:10px;margin-top:12px}
+.tide[hidden]{display:none}.high{color:#ffbc74}.fork{justify-content:start}.fork button{flex-shrink:0;color:var(--mint)}
+#chain{width:100%}#watch{background:transparent;color:var(--muted);margin-top:7px}
+#frames{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#frames button{padding:7px 10px}
+#story,#curves{max-width:100%;display:block;background:#061316;border-radius:12px}
+#phase{display:flex;gap:6px;margin:10px 0}
+dialog{width:min(680px,95vw)}
+dialog h2{font-size:21px;margin:6px 0 16px}
+dialog p{font-size:14px}
+@media(max-width:700px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}header a{margin-right:auto}header button{padding:7px}.fork{align-items:center}#hint{font-size:12px}}

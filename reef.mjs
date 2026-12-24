@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 const {instance:{exports:core}}=await WebAssembly.instantiate(await (await fetch('./world.wasm')).arrayBuffer())
 const canvas=$('ocean'), gl=canvas.getContext('webgl2',{alpha:false})
-const get=()=>new Int32Array(core.memory.buffer,core.view(),32+384*24)
+const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,32+384*30)}
 let selected=-1,field=-1,tool=0,playing=true,rate=1,history=[],watch=false,saved,edited=false
 function renderer(){
  if(!gl){
@@ -10,7 +10,8 @@ function renderer(){
  return a=>{
  for(let i=0;i<384;i++){
  const p=32+i*24,x=i%24*60+30,y=Math.floor(i/24)*60+30
- ctx.fillStyle='hsl(180 60% '+(5+a[p+(field<0?1:field)]/10)+'%)';ctx.fillRect(x-30,y-30,60,60)
+ ctx.fillStyle='hsl(180 60% '+(5+(field===7?a[9249+i*6]:a[p+(field<0?1:field)])/10)+'%)';ctx.fillRect(x-30,y-30,60,60)
+ if(a[16]&128&&a[9248+i*6]){ctx.fillStyle=a[9250+i*6]?"gold":"#809094";ctx.fillRect(x-25,y+18,10,7)}
  if(a[p+7]){
  ctx.strokeStyle='#ffbf62';ctx.lineWidth=4
  for(let d=0;d<4;d++)if(a[p+12]&(1<<d)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+[30,0,-30,0][d],y+[0,30,0,-30][d]);ctx.stroke()}
@@ -35,8 +36,8 @@ function renderer(){
  uniform int selected,field,focus;
  in vec2 uv;
  out vec4 pixel;
- int at(ivec2 q,int k){return texelFetch(data,ivec2(clamp(q.x,0,23)*6+k/4,clamp(q.y,0,15)),0)[k%4];}
- float value(ivec2 q){return field<0?float(at(q,1)+at(q,0)/3)/310.:float(at(q,field))/255.;}
+ int at(ivec2 q,int k){return texelFetch(data,ivec2(clamp(q.x,0,23)*7+k/4,clamp(q.y,0,15)),0)[k%4];}
+ float value(ivec2 q){if(field==7)return float(at(q,4+20))/100.;return field<0?float(at(q,1)+at(q,0)/3)/310.:float(at(q,field))/255.;}
  float rand(vec2 v){return fract(sin(dot(v,vec2(82.31,17.13)))*4131.7);}
  void main(){
  ivec2 q=ivec2(uv),s=ivec2(floor(uv-.5)); vec2 f=smoothstep(vec2(0),vec2(1),fract(uv-.5));
@@ -62,6 +63,10 @@ function renderer(){
  cell+=vec3(.43)*exp(-45.*dot(z+.4,z+.4));
  col=mix(col,cell,1.-smoothstep(.95,1.04,r));
  }
+ if(at(q,25)>0){
+ float r=length((p-vec2(-.34,.34))*vec2(.82,1.2));
+ col=mix(col,at(q,26)>0?vec3(1.,.75,.24):vec3(.39,.53,.55),1.-smoothstep(.068,.086,r));
+ }
  if(q.x+24*q.y==selected&&abs(length(p)-.45)<.022)col=vec3(1.);
  pixel=vec4(col,1.);
  }`)
@@ -69,9 +74,16 @@ function renderer(){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST)
+ const tex=new Int32Array(384*28)
  return a=>{
+ for(let i=0;i<384;i++){
+ tex.set(a.subarray(32+i*24,56+i*24),i*28)
+ tex[28*i+24]=a[9249+6*i]
+ tex[28*i+25]=a[16]&128?a[9248+6*i]:0
+ tex[28*i+26]=a[9250+6*i]
+ }
  for(const [name,n] of Object.entries({selected,field,focus:watch?(a[0]<2628?6561:a[0]<2693?6604:a[0]<2722?6743:6818):-1}))gl.uniform1i(gl.getUniformLocation(program,name),n)
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32I,144,16,0,gl.RGBA_INTEGER,gl.INT,a.subarray(32))
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32I,168,16,0,gl.RGBA_INTEGER,gl.INT,tex)
  gl.drawArrays(gl.TRIANGLES,0,3)
  }
 }
@@ -80,9 +92,19 @@ function lines(o){return Object.entries(o).map(([k,v])=>'<div class="line">'+k+'
 function pause(p=true){playing=!p;$('play').textContent=p?'▶':'Ⅱ';$('play').ariaLabel=p?'Play':'Pause'}
 function show(){
  const a=get();draw(a)
+ const tide=!!(a[16]&128)
+ $('tide').hidden=!tide
+ $('direction').textContent=['→ East','↓ South','← West','↑ North'][a[31]]+' current'
+ $('surge').textContent=a[16]&256?'Calm water':a[28]?'Surge · open boundary':'Next surge in '+((a[16]&512?53:137)-a[0]%(a[16]&512?53:137))+' ticks'
+ $('surge').classList.toggle('high',!!a[28])
+ $('flow').innerHTML=tide?lines({'Washed out':a[26],'Carbon released':a[27]}):''
+ const has=selected>=0&&a[32+24*selected+16]
+ $('probe').disabled=edited||!!(a[16]&32)||!a[1]
+ $('hint').textContent=edited?'Restart for a reproducible comparison.':a[16]&32?'Adhesion is already disabled.':has?'Track group '+has+' for 600 ticks.':'Select a cell or use the largest current group.'
+
  if(!a[1])pause()
  $('status').textContent=(!a[1]?'Extinct':playing?'Live':'Paused')+' · '+(gl?'WebGL2':'Canvas')+(edited?' · edited':'')
- $('name').textContent=watch?'Family 30':'Basin '+(a[15]>>>0)
+ $('name').textContent=watch?'Family 30':(a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
  $('clock').textContent='Tick '+a[0].toLocaleString('en-US')
  $('total').textContent=a[1];$('living').textContent=a[17]+' groups'
  $('gen').textContent='Peak gen '+a[2]
@@ -91,7 +113,7 @@ function show(){
  $('event').textContent=(watch?'Gold follows the branch. ':'')+(a[21]?'Family '+a[22]+' · depth '+a[23]+' at tick '+a[21]+' · groups '+a[24]+' and '+a[25]:'Waiting for two fragments to regrow.')
  if(selected>=0){
  const p=32+selected*24
- $('detail').textContent=(a[p+7]?'Cell '+a[p+7]+' · founder '+a[p+8]+' · gen '+a[p+9]+' · energy '+a[p+10]+' · reserves '+a[p+11]+' · '+a[p+18]+' regulatory links · group '+a[p+16]+' ('+a[p+21]+' cells)':'Empty site')+' · minerals '+a[p+1]+' · oxygen '+a[p+2]+' · signal '+a[p+6]
+ $('detail').textContent=(a[p+7]?'Cell '+a[p+7]+' · founder '+a[p+8]+' · gen '+a[p+9]+' · energy '+a[p+10]+' · reserves '+a[p+11]+' · '+a[p+18]+' regulatory links · group '+a[p+16]+' ('+a[p+21]+' cells)':'Empty site')+' · minerals '+a[p+1]+' · oxygen '+a[p+2]+' · signal '+a[p+6]+(tide?' · sediment '+a[9249+6*selected]+' · grip '+a[9252+6*selected]+' · enzyme '+a[9253+6*selected]:'')
  }
  const ctx=$('trend').getContext('2d')
  if(history.at(-1)?.[0]!==a[0])history.push([a[0],a[1]])
@@ -128,10 +150,12 @@ canvas.onclick=e=>{
 $('save').onclick=()=>{core.save();saved={history:history.slice(),watch,edited};$('load').disabled=false;$('detail').textContent='Checkpoint saved for this tab until restart or reload.'}
 $('load').onclick=()=>{core.restore();history=saved.history.slice();watch=saved.watch;edited=saved.edited;pause();show()}
 function modal(html){$('content').innerHTML=html;$('modal').showModal()}
-$('info').onclick=()=>modal(`<h2>Field guide</h2>
+$('info').onclick=()=>modal(`<h2>Estuary guide</h2>
+<p>Grey stones mark rock. Gold stones show a cell gripping rock. Grip resists drift through physical links. During a surge the downstream boundary opens and cells can be swept out. Sediment arrives upstream. A cell can release carbon from sediment at an energy cost, and any nearby cell can use it.</p>
+<p>Select a site, then choose Compare adhesion to track that group through two versions of the next 600 ticks. The comparison disables bonding only for the marked cells and their descendants. No other rule changes. The worker leaves your basin and checkpoint intact.</p>
 <p>36 solitary founders begin with identical genes. Each cell gathers resources, consumes carbon and oxygen, and pays for movement, bonds and its regulatory network. Only individual cells divide. Mutation can change what their descendants do.</p>
 <p>Mint cells are solitary. Violet cells belong to groups. Gold lines show bonds. Select a location to pause. Feed adds minerals and carbon. Remove kills one cell and resets active lineage tracking. Checkpoints are temporary. Replay starts a fresh world.</p>
-<p>Each step updates seven fields. Currents push cells. A grazing attack travels inward from the boundary until it hits a cell. In piercing mode it continues across the entire line.</p>
+<p>Each step updates seven fields plus estuary sediment. Currents push cells. A grazing attack travels inward from the boundary until it hits a cell. In piercing mode it continues across the entire line.</p>
 <p>The observer checks whether two connected fragments, including single cells, grow through new births without merging. A chain of 20 is our persistence target. Metabolic divergence measures a sustained difference in net carbon production and does not establish specialization.</p>
 <a href="classic.html">Open 4.0 worlds, DNA and daily trials</a>`)
 $('research').onclick=async()=>{
@@ -145,7 +169,8 @@ $('research').onclick=async()=>{
  }).join('')+'</table><p>Pairs count events. Depth tracks successive cycles along a branch. Neither measures fitness alone.</p><a href="campaign.csv">5.0 CSV</a> · <a href="reference.csv">4.0 CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods</a>')
 }
 const params=new URLSearchParams(location.search)
-start(params.has('cycles')?6047:(Number(params.get('world'))>>>0)||6047,0,params.has('cycles'))
+const cycle=params.has('cycles')
+start(cycle?6047:(Number(params.get('world'))>>>0)||8101,cycle||params.has('world')&&!params.has('tide')?0:128,cycle)
 let last=0
 function frame(t){
  if(playing&&!$('modal').open&&t-last>=(watch?125:65)){
@@ -156,3 +181,73 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
+let worker
+$('modal').addEventListener('close',()=>worker?.terminate())
+function panel(html){
+ if($('modal').open)$('content').innerHTML=html
+ else modal(html)
+}
+function testGroup(input){
+ const {seed,body,tick}=input
+ panel('<small>Paired experiment</small><h2>Group '+body+'</h2><p>Seed '+seed+' · tick '+tick+'</p><div id="pair">Reconstructing both branches…</div>')
+ worker?.terminate()
+ worker=new Worker('./fork.mjs',{type:'module'})
+ worker.onerror=()=>{$('pair').textContent='Comparison unavailable. Reload the page and retry.'}
+ worker.onmessage=({data})=>{
+  if(data.error){$('pair').textContent=data.error;return}
+  const [a,b]=data.rows
+  $('pair').innerHTML='<p>'+a.initial+' marked cells. Only their descendants lose access to bonds in the second branch, starting with the marked cells themselves.</p><canvas id="curves" width="600" height="180"></canvas><p>Descendants over 600 ticks · peak '+Math.max(...a.trace,...b.trace)+'</p><table><tr><th>Branch</th><th>Cell-ticks</th><th>Final cells</th><th>Groups</th></tr>'+
+  data.rows.map((r,i)=>'<tr><td style="color:'+(i?'#ffbf72':'#73f5ce')+'">'+(i?'Bonds off':'Intact')+'</td><td>'+r.exposure+'</td><td>'+r.end+'</td><td>'+r.groups+'</td></tr>').join('')+'</table><p>Cell-ticks sum living descendants at every step. Groups count connected components containing marked cells at the end. One comparison cannot establish adaptation.</p>'
+  const ctx=$('curves').getContext('2d')
+  for(const [i,r] of data.rows.entries()){
+   ctx.beginPath();r.trace.forEach((v,j)=>ctx.lineTo(10+j*580/120,167-153*v/Math.max(...a.trace,...b.trace)))
+   ctx.lineWidth=2;ctx.strokeStyle=i?'#ffbf72':'#73f5ce';ctx.stroke()
+  }
+ }
+ worker.postMessage(input)
+}
+$('probe').onclick=()=>{
+ const a=get()
+ let p=selected>=0?32+24*selected:32
+ if(!a[p+16])for(let q=32;q<9248;q+=24)if(a[q+21]>a[p+21])p=q
+ testGroup({seed:a[15]>>>0,mask:a[16],tick:a[0],body:a[p+16]})
+}
+async function story(){
+ const chain=await (await fetch('./chain.json')).json()
+ panel('<small>Seed 8132 · frequent tides</small><h2>Family 11 · ten cycles</h2><div id="frames">'+chain.map(e=>'<button>'+e.depth+'</button>').join('')+'</div><canvas id="story" width="610" height="300"></canvas><div id="phase"><button>Before</button><button>Split</button><button>Regrowth</button></div><p id="caption"></p><p>Gold follows the next parent where known. Each cycle uses a fixed camera across its three recorded frames. Unrelated cells are hidden. The persistence target is 20 cycles.</p>')
+ let i=0,phase=2
+ function render(){
+  const e=chain[i],frame=e.frames[phase],next=chain[i+1]?.parent
+  const sites=e.frames.flat().map(c=>c[0]),xs=sites.map(p=>p%24),ys=sites.map(p=>Math.floor(p/24))
+  const span=a=>Math.max(...a)-Math.min(...a),mid=a=>(Math.max(...a)+Math.min(...a))/2
+  const k=Math.min(48,580/(span(xs)+1),276/(span(ys)+1))
+  const ctx=$('story').getContext('2d')
+  ctx.resetTransform();ctx.clearRect(0,0,610,300);ctx.translate(305,150);ctx.scale(k,k)
+  for(const [p,id,b] of frame){
+   const x=p%24-mid(xs),y=Math.floor(p/24)-mid(ys)
+   ctx.strokeStyle='#7fa0ae';ctx.lineWidth=.11
+   for(let d=0;d<4;d++)if(b&(1<<d)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+[.5,0,-.5,0][d],y+[0,.5,0,-.5][d]);ctx.stroke()}
+   ctx.fillStyle=id===next?'#ffbf72':['#73f5ce','#c6abff','#78caff'][Math.max(0,e.pieces.indexOf(id))%3]
+   ctx.beginPath();ctx.arc(x,y,.34,0,Math.PI*2);ctx.fill()
+   ctx.fillStyle='#153338';ctx.beginPath();ctx.arc(x-.06,y-.04,.135,0,Math.PI*2);ctx.fill()
+  }
+  $('caption').textContent='Cycle '+e.depth+' · tick '+[e.split-1,e.split,e.tick][phase]+' · '+frame.length+' cells · '+(phase?e.pieces.map(id=>'#'+id+' ('+frame.filter(c=>c[1]===id).length+')').join(' · '):'parent #'+e.parent)
+  for(const [name,n] of [['frames',i],['phase',phase]])Array.from($(name).children).forEach((el,j)=>el.classList.toggle('on',j===n))
+ }
+ Array.from($('frames').children).forEach((b,j)=>b.onclick=()=>{i=j;render()})
+ Array.from($('phase').children).forEach((b,j)=>b.onclick=()=>{phase=j;render()})
+ render()
+}
+$('chain').onclick=story
+$('estuary').onclick=async()=>{
+ const rows=(await (await fetch('./estuary.csv')).text()).trim().split('\n').slice(1).map(s=>s.split(',').map(Number))
+ panel('<small>300 worlds · 50 matched seeds</small><h2>Estuary results</h2><table><tr><th>Condition</th><th>Cycles</th><th>Depth</th><th>Intact wins</th></tr>'+
+ ['Calm','Tidal','Frequent'].map((name,i)=>{
+ const a=rows.filter(x=>x[0]===i*2)
+ return '<tr><td>'+name+'</td><td>'+a.reduce((n,x)=>n+x[12],0)+'</td><td>'+Math.max(...a.map(x=>x[13]))+'</td><td>'+a.filter(x=>x[19]>x[23]).length+' / '+a.length+'</td></tr>'
+ }).join('')+'</table><p>All worlds reached peak cell generation 1,000. The table shows 150 worlds with bonding. Their 150 no-bond controls had zero cycles. In separate paired tests, intact groups produced more descendant cell-ticks in 39 of 150 comparisons. No lineage reached 20 cycles.</p><button id="sample">Compare seed 8101</button> <button id="ten">View ten cycles</button><p><a href="estuary.csv">Raw CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA">Methods</a></p>')
+ $('ten').onclick=story
+ $('sample').onclick=()=>testGroup({seed:8101,mask:128,tick:1013,body:2827})
+}
+if(params.has('chain'))story()

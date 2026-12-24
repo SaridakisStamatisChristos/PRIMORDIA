@@ -8,7 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 SOURCES = ['baseline.mjs','core.wasm','engine.mjs','multicell.mjs','evolution.mjs',
-           'observe.mjs','world.rs','reference.csv','campaign.csv']
+           'observe.mjs','world.rs','tide.rs','reference.csv','campaign.csv']
 
 
 def main():
