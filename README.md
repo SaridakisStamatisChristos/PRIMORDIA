@@ -7,7 +7,7 @@ Watch a microscopic sea evolve. The default world has 163 cells in four founding
 ## First experiment
 
 1. Open silent seed 937. Leave the environment untouched. Introducing a genome or changing a slider changes the experiment.
-2. Open **Observatory → Accelerate evolution** and run three simulated minutes. A dedicated worker runs the copy as fast as the device permits. Keep the dialog and tab open. Browser suspension can stop progress. Use checkpoint replaces the active sea with a paused copy. The latest one-minute or final checkpoint is saved separately from your manual save.
+2. Open **Lab → Accelerate evolution** and run three simulated minutes. A dedicated worker runs the copy as fast as the device permits. Keep the dialog and tab open. Browser suspension can stop progress. Use checkpoint replaces the active sea with a paused copy. The latest one-minute or final checkpoint is saved separately from your manual save.
 3. Inspect the Observatory. A large allocation gap means that two cells in an attached group allocate resources differently. A single observation cannot determine whether these differences are stable or beneficial.
 4. Save the world in **Worlds**. Flip one experiment control and compare with the saved starting state. Blocking attachment severs bonds on the next tick. Re-enabling it allows new attachments.
 5. For a live run use 1×, 2× or 5×. The foreground clock pauses in hidden tabs and open dialogs. Space pauses when the page body has focus. Tap cells, drag to pan, scroll to zoom, or use the camera buttons.

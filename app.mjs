@@ -61,15 +61,10 @@ switches.forEach((key,i)=>$(key).onchange=()=>{
  s.knockout=(s.knockout||0)^(1<<i)
  dirty=true
 })
-const dashboard=document.createElement('article')
-dashboard.id='v3'
-const openLab=document.createElement('button')
-openLab.id='observatory'
-openLab.textContent='Observatory · 3.0 ↗'
+const openLab=$('observatory')
 const evolutionSummary=document.createElement('div')
 evolutionSummary.id='evolutionSummary'
-dashboard.append(openLab,evolutionSummary)
-document.querySelector('aside').prepend(dashboard)
+$('lab').before(evolutionSummary)
 function stats(){
  const o=observations(s)
  $('metrics').innerHTML=[['Bonds',o.links],['Largest group',o.largest],['Oldest bond',(o.oldest/20).toFixed(1)+' s'],['Sending / sensing',o.tx+' / '+o.rx],['Energy sent per tick',o.transfer.toFixed(2)]].map(([label,v])=>'<div class="row">'+label+'<output>'+v+'</output></div>').join('')
@@ -129,7 +124,7 @@ function start(world){
  s=upgrade(world);acc=0;resetLab();selected=null;choose('Inspect');paused=false;$('modal').close();$('reset').click();stats()
  history.replaceState(null,'',location.pathname)
 }
-$('guide').onclick=()=>modal(`<h2>Field guide</h2>
+$('guide').onclick=()=>modal(`<h2>Field guide</h2><p>Open Lab to see the Observatory, run accelerated experiments and restore checkpoints.</p>
 <p>Keep the sea diverse or see which lineage takes over. Tap a cell to inspect it. Drag the water to pan. Use + and − to zoom.</p>
 <p>Yellow flecks feed grazers. Ember starts as a hunter of smaller cells. Division depends on stored energy and the controller. Offspring inherit traits and steering weights with mutations.</p>
 <p>Blue threads are physical attachments. Cyan rings mark local signals and gold dots mark energy sent. Signals have no fixed meaning. A pulse costs energy even when nobody senses it. Bonds form at division if both cells express adhesion and break under stress.</p>
@@ -243,7 +238,7 @@ function showResults(){
  }
  if(waiting.length||probe)list.append('Running comparisons…')
 }
-openLab.onclick=()=>{
+function showLab(){
  const m=scan(s),g=s.evo
  modal(`<h2>Observatory</h2><small>Lineages &amp; variation</small>
  <p>${m.origins} founder families · ${m.nodes} extra neurons · ${m.peak} in the largest controller<br>
@@ -296,6 +291,7 @@ function batch(){
  }
 }
 
+openLab.onclick=showLab
 choose(tool);stats()
 let last=performance.now(),acc=0,update=0
 function frame(now){
