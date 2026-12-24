@@ -1187,6 +1187,10 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    if args[1] == "relay" {
+        relay(args[2].parse().unwrap());
+        return;
+    }
     if args[1] == "loom" {
         loom(args[2].parse().unwrap(),args[3].parse().unwrap(),args[4].parse().unwrap());
         return;
@@ -1262,6 +1266,17 @@ mod browser {
             w.mask &= !SILENT;
             if cut==2 { w.mask|=SILENT; }
         })
+    }
+    #[no_mangle]
+    pub extern "C" fn transplant(id:u32, env:u32, mode:u32) -> u32 {
+        SEA.with(|s| {
+            let next=s.borrow().transplant(id,env,mode);
+            if let Some(q)=next { *s.borrow_mut()=q; 1 } else { 0 }
+        })
+    }
+    #[no_mangle]
+    pub extern "C" fn active_group() -> u32 {
+        SEA.with(|s| s.borrow().active_group())
     }
     #[no_mangle]
     pub extern "C" fn fingerprint() -> u32 {
@@ -1526,3 +1541,5 @@ include!("shoal.rs");
 include!("pulse.rs");
 
 include!("loom.rs");
+
+include!("relay.rs");

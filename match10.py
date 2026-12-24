@@ -16,7 +16,7 @@ def replace(s, old, new):
 
 with tempfile.TemporaryDirectory() as work:
     tmp = Path(work)
-    for name in ['mosaic','pulse','shoal','tide']:
+    for name in ['mosaic','pulse','shoal','tide','relay']:
         (tmp/(name+'.rs')).write_bytes((root/(name+'.rs')).read_bytes())
     # Match each offspring within its exact world, 10k tick block, parent
     # size bin and regrown fragment size bin. A group can qualify once.

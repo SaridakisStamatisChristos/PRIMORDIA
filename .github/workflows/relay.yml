@@ -1,0 +1,32 @@
+name: Relay transfer trials
+on:
+  push:
+    branches: [feature/primordia-11]
+    paths: ['**.rs','.github/workflows/relay.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --edition 2021 -O --crate-type cdylib --target wasm32-unknown-unknown -C strip=symbols world.rs -o /tmp/pulse.wasm
+          base64 -w 3000 /tmp/pulse.wasm | sed 's/^/WASM/'
+          echo
+          rustc --edition 2021 -O --test world.rs -o /tmp/tests
+          /tmp/tests
+  trial:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [13001,13004,13007,13010,13013,13016,13019,13022,13025,13028,13031,13034,13037,13040,13043,13046]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustc --edition 2021 -O world.rs
+          start=${{ matrix.seed }}
+          seq "$start" "$((start+2))" | xargs -P 3 -I@ ./world relay @
