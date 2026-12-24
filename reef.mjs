@@ -2,7 +2,8 @@ const $=id=>document.getElementById(id)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 const {instance:{exports:core}}=await WebAssembly.instantiate(await (await fetch('./world.wasm')).arrayBuffer())
 const canvas=$('ocean'), gl=canvas.getContext('webgl2',{alpha:false})
-const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,64+384*34)}
+const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,64+384*36)}
+let mapOpen=true
 let selected=-1,field=-1,tool=0,playing=true,rate=1,history=[],watch=false,saved,edited=false
 function renderer(){
  if(!gl){
@@ -12,6 +13,7 @@ function renderer(){
  const p=32+i*24,x=i%24*60+30,y=Math.floor(i/24)*60+30
  ctx.fillStyle='hsl(180 60% '+(5+(field>=8?metric(a,i)*2:field===7?a[9249+i*6]:a[p+(field<0?1:field)])/10)+'%)';ctx.fillRect(x-30,y-30,60,60)
  if(a[16]&128&&a[9248+i*6]){ctx.fillStyle=a[9250+i*6]?"gold":"#809094";ctx.fillRect(x-25,y+18,10,7)}
+ if(mapOpen&&a[13120+i*2]){ctx.strokeStyle='#ff9979';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,26,0,Math.PI*2);ctx.stroke()}
  if(a[p+7]){
  ctx.strokeStyle='#ffbf62';ctx.lineWidth=4
  for(let d=0;d<4;d++)if(a[p+12]&(1<<d)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+[30,0,-30,0][d],y+[0,30,0,-30][d]);ctx.stroke()}
@@ -68,9 +70,13 @@ function renderer(){
  cell+=vec3(.43)*exp(-45.*dot(z+.4,z+.4));
  col=mix(col,cell,1.-smoothstep(.95,1.04,r));
  }
+ if(at(q,26)>=2){
+ float rim=abs(length(p)-.433);
+ col=mix(col,vec3(1.,.51,.39),.72*(1.-smoothstep(.005,.032,rim)));
+ }
  if(at(q,25)>0){
  float r=length((p-vec2(-.34,.34))*vec2(.82,1.2));
- col=mix(col,at(q,26)>0?vec3(1.,.75,.24):vec3(.39,.53,.55),1.-smoothstep(.068,.086,r));
+ col=mix(col,(at(q,26)&1)!=0?vec3(1.,.75,.24):vec3(.39,.53,.55),1.-smoothstep(.068,.086,r));
  }
  if(q.x+24*q.y==selected&&abs(length(p)-.45)<.022)col=vec3(1.);
  pixel=vec4(col,1.);
@@ -87,7 +93,7 @@ function renderer(){
  for(let j=0;j<24;j++)tex[28*i+j]=a[32+24*i+j]
  tex[28*i+24]=a[9249+6*i]
  tex[28*i+25]=a[16]&128?a[9248+6*i]:0
- tex[28*i+26]=a[9250+6*i]
+ tex[28*i+26]=a[9250+6*i]+(mapOpen?2*a[13120+2*i]:0)
  tex[28*i+27]=metric(a,i)
  }
  for(const [name,n] of Object.entries({selected,field,focus:watch?(a[0]<2628?6561:a[0]<2693?6604:a[0]<2722?6743:6818):-1}))gl.uniform1i(uniforms[name],n)
@@ -112,6 +118,16 @@ function pause(p=true){
  playing=!p;$('play').textContent=p?'▶':'Ⅱ';$('play').ariaLabel=p?'Play':'Pause'}
 function show(){
  const a=get();draw(a)
+ const reef=!!(a[16]&32768)
+ $('support').hidden=$('bed').hidden=!reef
+ if(reef){
+ const [period,pulses,lost,held,merges]=a.subarray(11571,11576)
+ const rest=period-a[0]%period
+ $('pores').disabled=!!(a[16]&65536)
+ $('pulse').textContent=a[16]&65536?'Drainage disabled':('Drain in '+rest+' ticks · '+period+' tick interval')
+ $('pulse').classList.toggle('high',rest<=3)
+ $('mechanics').innerHTML=lines({'Drain events':pulses,'Lost to pores':lost,'Supported exposures':held,'Group mergers':merges})
+ }
  const modern=!!(a[16]&1024)
  $('study').hidden=!modern
  $('biomes').hidden=!modern||!!(a[16]&8192)||field!==-1
@@ -131,7 +147,7 @@ function show(){
 
  if(!a[1])pause()
  $('status').textContent=(!a[1]?'Extinct':playing?'Live':'Paused')+' · '+(gl?'WebGL2':'Canvas')+(edited?' · edited':'')
- $('name').textContent=watch?'Family 30':(modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
+ $('name').textContent=watch?'Family 30':(reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
  $('clock').textContent='Tick '+a[0].toLocaleString('en-US')
  $('total').textContent=a[1];$('living').textContent=a[17]+' groups'
  $('gen').textContent='Peak gen '+a[2]
@@ -146,6 +162,7 @@ function show(){
  $('detail').textContent+=' · A/B '+a[t]+'/'+a[t+1]+' · mark '+a[t+2]+' · axis '+['→','↓','←','↑'][a[t+3]]
  }
  }
+ if(reef&&selected>=0)$('detail').textContent+=' · birth adhesion '+a[13121+2*selected]+(a[13120+2*selected]?' · open at next drain':' · solid at next drain')
  const ctx=$('trend').getContext('2d')
  if(history.at(-1)?.[0]!==a[0])history.push([a[0],a[1]])
  if(history.length>145)history.shift()
@@ -184,7 +201,8 @@ canvas.onclick=e=>{
 $('save').onclick=()=>{core.save();saved={history:history.slice(),watch,edited};$('load').disabled=false;$('detail').textContent='Checkpoint saved for this tab until restart or reload.'}
 $('load').onclick=()=>{core.restore();history=saved.history.slice();watch=saved.watch;edited=saved.edited;pause();show()}
 function modal(html){$('content').innerHTML=html;$('modal').showModal()}
-$('info').onclick=()=>modal(`<h2>Mosaic guide</h2><p>Four connected zones adjust light, minerals and oxygen. Cells spend minerals to fill B and use light to fill A. One unit of each powers a reaction. A cell can make both, or trade through a bond if both endpoints open their channels. No group earns a reward.</p>
+$('info').onclick=()=>modal(`<h2>Shoal guide</h2><p>Coral rings show the next drainage openings. A cell over an opening needs a strong enough path through bonds to solid ground. Transmitted load strains joints. A moving cell may enter or leave a pore before drainage.</p>
+<p>Birth adhesion can evolve independently of contact with unrelated cells. No cycle count changes survival. Choose 8.0 results for the controls, early and late comparisons and recorded splits.</p><h3>Mosaic habitats</h3><p>Four connected zones adjust light, minerals and oxygen. Cells spend minerals to fill B and use light to fill A. One unit of each powers a reaction. A cell can make both, or trade through a bond if both endpoints open their channels. No group earns a reward.</p>
 <p>Select Pool A, Pool B or Developmental mark to map local differences. A mark can change metabolism and steer the next division along an inherited axis. Inspect under Selection shows how adhesion changes across 100-tick windows.</p><p>Max runs small batches and yields to your browser between frames. The live rate measures simulation ticks per second. +10,000 stops at the requested tick unless you pause, change speed or the population dies out. Long runs lets you reconstruct an archived checkpoint. Starting one clears the current world and checkpoint.</p>
 <p>Grey stones mark rock. Gold stones show a cell gripping rock. Grip resists drift through physical links. During a surge the downstream boundary opens and cells can be swept out. Sediment arrives upstream. A cell can release carbon from sediment at an energy cost, and any nearby cell can use it.</p>
 <p>Select a site, then choose Compare adhesion to track that group through two versions of the next 600 ticks. The comparison disables bonding only for the marked cells and their descendants. No other rule changes. The worker leaves your basin and checkpoint intact.</p>
@@ -206,7 +224,11 @@ $('research').onclick=async()=>{
 const params=new URLSearchParams(location.search)
 const cycle=params.has('cycles')
 const legacy=params.has('world')||params.has('tide')
-start(cycle?6047:(Number(params.get('mosaic')||params.get('world'))>>>0)||(legacy?8101:9101),cycle?0:legacy?(params.has('tide')?128:0):1152,cycle)
+const is7=params.has('mosaic')
+start(cycle?6047:(Number(params.get('shoal')||params.get('mosaic')||params.get('world'))>>>0)||(legacy?8101:is7?9101:10119),cycle?0:legacy?(params.has('tide')?128:0):is7?1152:params.has('fast')?558208:33920,cycle)
+$('pores').onclick=()=>{
+ mapOpen=!mapOpen;$('pores').setAttribute('aria-pressed',String(mapOpen));show()
+}
 let last=0
 function seek(tick){
  if(!get()[1])return
@@ -289,9 +311,11 @@ $('probe').onclick=()=>{
  if(!a[p+16])for(let q=32;q<9248;q+=24)if(a[q+21]>a[p+21])p=q
  testGroup({seed:a[15]>>>0,mask:a[16],tick:a[0],body:a[p+16]})
 }
-async function story(){
- const chain=await (await fetch('./chain.json')).json()
- panel('<small>Seed 8132 · frequent tides</small><h2>Family 11 · ten cycles</h2><div id="frames">'+chain.map(e=>'<button>'+e.depth+'</button>').join('')+'</div><canvas id="story" width="610" height="300"></canvas><div id="phase"><button>Before</button><button>Split</button><button>Regrowth</button></div><p id="caption"></p><p>Gold follows the next parent where known. Each cycle uses a fixed camera across its three recorded frames. Unrelated cells are hidden. The persistence target is 20 cycles.</p>')
+async function story(file='chain'){
+ const result=await (await fetch('./'+file+'.json')).json()
+ const chain=result.chain||result
+ const heading=result.chain?'Seed '+result.seed+' · '+(result.panel===5?'frequent':'standard')+' drainage':'Seed 8132 · frequent tides'
+ panel('<small>'+heading+'</small><h2>Family '+chain[0].family+' · '+chain.length+' cycles</h2><div id="frames">'+chain.map(e=>'<button>'+e.depth+'</button>').join('')+'</div><canvas id="story" width="610" height="300"></canvas><div id="phase"><button>Before</button><button>Split</button><button>Regrowth</button></div><p id="caption"></p><p>Gold follows the next parent where known. Each cycle uses a fixed camera across its three recorded frames. Unrelated cells are hidden. The persistence target is 20 cycles.</p>')
  let i=0,phase=2
  function render(){
   const e=chain[i],frame=e.frames[phase],next=chain[i+1]?.parent
@@ -315,7 +339,7 @@ async function story(){
  Array.from($('phase').children).forEach((b,j)=>b.onclick=()=>{phase=j;render()})
  render()
 }
-$('chain').onclick=story
+$('chain').onclick=()=>story()
 $('estuary').onclick=async()=>{
  const rows=(await (await fetch('./estuary.csv')).text()).trim().split('\n').slice(1).map(s=>s.split(',').map(Number))
  panel('<small>300 worlds · 50 matched seeds</small><h2>Estuary results</h2><table><tr><th>Condition</th><th>Cycles</th><th>Depth</th><th>Intact wins</th></tr>'+
@@ -323,7 +347,7 @@ $('estuary').onclick=async()=>{
  const a=rows.filter(x=>x[0]===i*2)
  return '<tr><td>'+name+'</td><td>'+a.reduce((n,x)=>n+x[12],0)+'</td><td>'+Math.max(...a.map(x=>x[13]))+'</td><td>'+a.filter(x=>x[19]>x[23]).length+' / '+a.length+'</td></tr>'
  }).join('')+'</table><p>All worlds reached peak cell generation 1,000. The table shows 150 worlds with bonding. Their 150 no-bond controls had zero cycles. In separate paired tests, intact groups produced more descendant cell-ticks in 39 of 150 comparisons. No lineage reached 20 cycles.</p><button id="sample">Compare seed 8101</button> <button id="ten">View ten cycles</button><p><a href="estuary.csv">Raw CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA">Methods</a></p>')
- $('ten').onclick=story
+ $('ten').onclick=()=>story()
  $('sample').onclick=()=>testGroup({seed:8101,mask:128,tick:1013,body:2827})
 }
 if(params.has('chain'))story()
@@ -358,3 +382,51 @@ $('mosaic').onclick=async()=>{
  const r=current();$('modal').close();start(r[1],r[2]);seek(r[10]||r[3])
  }
 }
+
+const reefNames=['Standard','No drain','No support','Shared trait','No bonds','Frequent']
+const csvRows=async file=>(await(await fetch('./'+file+'.csv')).text()).trim().split('\n').slice(1).map(s=>s.split(',').map(Number))
+const readRuns=()=>Promise.all([csvRows('shoal'),csvRows('confirm')])
+const best=(a,b)=>a[11]>=b[11]?a:b
+async function topRecord(){
+ const [first,second]=await readRuns()
+ const main=first.filter(r=>r[0]===0||r[0]===5).reduce(best)
+ return story(second.reduce(best)[11]>main[11]?'validation':main[0]===5?'rapid':'family')
+}
+$('record8').onclick=topRecord
+$('shoal').onclick=async()=>{
+ const runs=await readRuns()
+ const wins=(a,j)=>a.filter(r=>r[j+3]>r[j+7]).length+' / '+a.filter(r=>r[j]).length
+ const table=(rows,keys)=>'<table><tr><th>Condition</th><th>Depth</th><th>≥20</th><th>Late wins</th></tr>'+keys.map(k=>{
+ const a=rows.filter(r=>r[0]===k)
+ return '<tr><td>'+reefNames[k]+'</td><td>'+a.reduce(best)[11]+'</td><td>'+a.filter(r=>r[13]).length+' / '+a.length+'</td><td>'+(k===4?'—':wins(a,35))+'</td></tr>'
+ }).join('')+'</table>'
+ modal('<small>8.0 · 208 worlds</small><h2>Life on the reef</h2><h3>5,000 generations · 24 seeds</h3>'+table(runs[0],[0,1,2,3,4,5])+
+ '<h3>10,000 generations · 32 fresh seeds</h3>'+table(runs[1],[0,5])+
+ '<p>Depth is the longest chain of splits where at least two fragments regrew. ≥20 counts worlds reaching the persistence threshold. A late win means intact descendants accumulated more cell-ticks over 600 ticks than their detached copies.</p><div class="records"><button id="firstReef">Standard replay</button><button id="fastReef">Frequent replay</button><button id="confirmReef">Confirmation replay</button></div>'+
+ '<h3>Inspect a run</h3><div class="records"><select id="suite" aria-label="Campaign"><option>Initial</option><option>Confirmation</option></select><select id="treatment" aria-label="Condition"></select><select id="trial" aria-label="Seed"></select></div><p id="facts"></p><div class="records"><select aria-label="Time of assay" id="moment"><option value="24">Early</option><option value="35">Late</option><option value="46">Record</option></select><button id="assay">Compare adhesion</button><button id="rebuild">Run to record</button></div><p id="outcome"></p><p>Run to record replaces the active world and checkpoint. If no cycle occurred, it advances to the end. Late records can take time to reconstruct.</p><a href="shoal.csv">Initial CSV</a> · <a href="confirm.csv">Confirmation CSV</a> · <a href="https://github.com/SaridakisStamatisChristos/PRIMORDIA">Methods</a>')
+ const subset=()=>runs[$('suite').selectedIndex].filter(r=>r[0]===+$('treatment').value)
+ const chosen=()=>subset()[$('trial').selectedIndex]
+ const refresh=()=>{
+ const r=chosen(),j=+$('moment').value
+ $('facts').textContent=r[5].toLocaleString('en-US')+' generations · depth '+r[11]+' · '+r[10].toLocaleString('en-US')+' cycles · '+(r[13]?'first 20 at tick '+r[13]:'below threshold')
+ $('assay').disabled=!r[j]
+ $('outcome').textContent=r[j]?'Group '+r[j+1]+' · '+r[j+2]+' cells at tick '+r[j]+' · intact '+r[j+3]+' vs detached '+r[j+7]+' descendant cell-ticks':'No eligible sample'
+ }
+ const update=()=>{
+ const a=subset()
+ $('trial').innerHTML=a.map(r=>'<option>'+r[1]+'</option>').join('')
+ $('trial').selectedIndex=a.indexOf(a.reduce(best));refresh()
+ }
+ const reset=()=>{
+ $('treatment').innerHTML=($('suite').selectedIndex?[0,5]:[0,1,2,3,4,5]).map(k=>'<option value="'+k+'">'+reefNames[k]+'</option>').join('')
+ update()
+ }
+ $('suite').onchange=reset;$('treatment').onchange=update;$('trial').onchange=$('moment').onchange=refresh
+ $('rebuild').onclick=()=>{const r=chosen();$('modal').close();start(r[1],r[2]);seek(r[12]||r[4])}
+ $('assay').onclick=()=>{const r=chosen(),j=+$('moment').value;testGroup({seed:r[1],mask:r[2],body:r[j+1],tick:r[j]})}
+ $('firstReef').onclick=()=>story('family')
+ $('fastReef').onclick=()=>story('rapid')
+ $('confirmReef').onclick=()=>story('validation')
+ reset()
+}
+if(params.has('record8'))topRecord()

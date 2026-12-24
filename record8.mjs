@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-const rows=fs.readFileSync('shoal.csv','utf8').trim().split('\n').slice(1).map(s=>s.split(',').map(Number))
-const row=rows.filter(r=>r[0]===Number(process.argv[2]||0)).sort((a,b)=>b[11]-a[11]||a[1]-b[1])[0]
+const rows=fs.readFileSync(process.argv[2]==='validation'?'confirm.csv':'shoal.csv','utf8').trim().split('\n').slice(1).map(s=>s.split(',').map(Number))
+const row=rows.filter(r=>process.argv[2]==='validation'||r[0]===Number(process.argv[2]||0)).sort((a,b)=>b[11]-a[11]||a[1]-b[1])[0]
 const [panel,seed,mask]=row
 const w=(await WebAssembly.instantiate(fs.readFileSync(process.env.WASM||'world.wasm'))).instance.exports
 w.init(seed,mask)

@@ -43,3 +43,12 @@ dialog p{font-size:14px}
 #analyze{font-size:12px;padding:6px 10px}
 #panel,#sampleSeed{margin-bottom:8px}
 @media(max-width:850px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}header button{padding:7px}}
+.drain{margin:8px 0;color:#9bb8bb;font-size:12px}
+.drain[hidden]{display:none}
+#pores{font-size:12px;padding:5px 9px}
+#pores[aria-pressed=true]{color:#ffac91;border-color:#945641}
+#record8{width:100%;margin-top:5px}
+.records{display:flex;flex-wrap:wrap;gap:6px}
+.records button,.records select{font-size:13px}
+#frames{max-height:120px;overflow:auto}
+@media(max-width:1010px){header{flex-wrap:wrap;height:auto;padding-block:12px;gap:6px}header span{flex-basis:100%}header button{padding:7px}}
