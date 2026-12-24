@@ -1,20 +1,30 @@
-name: Engine
+name: PRIMORDIA verification
 on:
   push:
     branches: [feature/primordia-3]
-    paths: ['**.rs','**.mjs','**.html','**.css','.github/workflows/engine.yml']
+    paths: ['**.rs','**.mjs','**.html','**.css','**.wasm','.github/workflows/engine.yml','sw.js']
+  pull_request:
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: |
+      - name: Compile Rust and test both builds
+        run: |
           rustup target add wasm32-unknown-unknown
+          node --test test.mjs
+          cp core.wasm /tmp/shipped.wasm
           rustc --edition 2021 --target wasm32-unknown-unknown -O --crate-type cdylib -C strip=symbols engine.rs -o core.wasm
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add core.wasm
-          git diff --cached --quiet || git commit -m "Compile v3 development WASM"
-          git push
+          node --test test.mjs
+          mv /tmp/shipped.wasm core.wasm
+      - name: Check WebGL2, persistence, offline mode and checkpoint workers
+        run: |
+          npm install --no-save playwright-core
+          python3 -m http.server 8111 &
+          node browser.mjs
+      - name: Reproduce seeded observations
+        run: |
+          node experiment.mjs > /tmp/replica.csv
+          diff -u results.txt /tmp/replica.csv

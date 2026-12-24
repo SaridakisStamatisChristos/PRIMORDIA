@@ -43,6 +43,7 @@ function pair(){
  const s=create(3)
  s.cells.length=2;s.food=[];s.env[3]=0
  for(const [i,c] of s.cells.entries()){
+  c.net=[];c.state=[]
   c.x=590+i*18;c.y=200;c.g.fill(0,11);c.e=i?20:80;c.g[17]=1
  }
  s.cells[1].parent=s.cells[0].id
@@ -79,4 +80,69 @@ test('founders start unattached and adhesion can be disabled',()=>{
  const off=structuredClone(s);off.knockout=4
  run(s,150);run(off,150)
  assert.ok(observations(s).links>0);assert.equal(observations(off).links,0)
+})
+import {validNet,validEvolution,edit,express,diffuse,lineage} from './evolution.mjs'
+import {scan,detect,mechanism} from './observe.mjs'
+test('structural edits maintain valid recurrent edges across growth and deletion',()=>{
+ const s=create(71,false,true),net=[]
+ for(let i=0;i<120;i++)assert.ok(edit(s,net,0))
+ assert.equal(net.length,120)
+ assert.ok(edit(s,net,1));assert.equal(net.length,121)
+ for(let i=0;i<121;i++){edit(s,net,3);edit(s,net,2);assert.ok(validNet(net))}
+ assert.equal(net.length,0)
+ assert.equal(validNet([[12,13,0,0,0,1,1]]),false)
+})
+test('real parent survives in genealogy after separation and loss',()=>{
+ const s=create(71,false,true)
+ const a=s.cells[0]
+ s.cells=[a];a.e=120
+ step(s)
+ const child=s.cells[1]
+ assert.equal(child.sire,a.id);assert.equal(child.parent,0)
+ s.cells.shift()
+ assert.deepEqual(lineage(s,child).map(r=>r[0]),[child.id,a.id])
+ assert.equal(child.root,a.id)
+})
+test('chemistry respects walls and dissipates while recycling',()=>{
+ const s=create(50);s.wall=true
+ const {nutrient,waste}=s.evo
+ nutrient.fill(0);waste[11]=10;diffuse(s)
+ assert.equal(s.evo.waste[12],0)
+ assert.ok(s.evo.waste[10]>0&&s.evo.nutrient[11]>0)
+ const sum=a=>a.reduce((x,y)=>x+y,0)
+ assert.ok(Math.abs(sum(s.evo.waste)+sum(s.evo.nutrient)-9.9376)<1e-8)
+})
+test('same genome can allocate differently according to local resources',()=>{
+ const s=create(71,false,true)
+ const a=s.cells[0],b=structuredClone(a)
+ a.net=b.net=[[7,0,3,0,-1,7,2]]
+ a.state=[0];b.state=[0];a.x=10;b.x=70;a.y=b.y=10
+ s.evo.nutrient[0]=10;s.evo.nutrient[1]=0
+ const x=[],y=[]
+ for(let i=0;i<50;i++){express(s,a,x,0);express(s,b,y,0)}
+ assert.ok(a.expression>.5&&b.expression<-.5&&x[2]>y[2]&&a.uptake>b.uptake)
+ s.knockout=32;express(s,a,x,0);assert.equal(a.expression,0)
+})
+test('neutral founders evolve graph structure only with structural mutation',()=>{
+ const s=create(42,false,true)
+ const fixed=structuredClone(s);fixed.knockout=8
+ run(s,300);run(fixed,300)
+ assert.ok(s.evo.changes[0]>0);assert.equal(scan(fixed).peak,0)
+ assert.ok(validEvolution(s))
+ assert.ok(s.evo.findings.length&&s.evo.findings.every(([,msg])=>mechanism(msg)))
+ const before=JSON.stringify(s);detect(s);assert.equal(JSON.stringify(s),before)
+})
+test('checkpoint preserves active graph and chemistry and rejects a bad state',()=>{
+ const a=run(create(42,false,true),400),b=JSON.parse(JSON.stringify(a))
+ assert.ok(validEvolution(b))
+ assert.deepEqual(run(a,30),run(b,30))
+ b.cells[0].state.push(9);assert.equal(validEvolution(b),false)
+})
+test('v2 world and DNA migrate without losing fixed traits',()=>{
+ const s=create(11);s.v=2;delete s.evo
+ const g=s.cells[0].g.slice()
+ upgrade(s);assert.ok(validEvolution(s));assert.deepEqual(s.cells[0].g,g)
+ const dna=structuredClone(s.cells[0]);apply(s,'Seed',500,500,dna)
+ assert.deepEqual(s.cells.at(-1).net,dna.net)
+ assert.notEqual(s.cells.at(-1).net,dna.net)
 })

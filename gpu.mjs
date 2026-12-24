@@ -71,7 +71,7 @@ export function renderer(gl,bed,images){
   for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(target,key,gl.CLAMP_TO_EDGE)
  }
  gl.uniform1i(uniform('atlas'),1)
- const data=new Float32Array(12000*8)
+ const data=new Float32Array(15000*8)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
  gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW)
  for(let i=0;i<2;i++){

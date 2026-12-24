@@ -4,7 +4,7 @@ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swi
 try{
  for(const [width,height] of [[1280,800],[390,844]]){
   const page=await browser.newPage({viewport:{width,height}})
-  page.setDefaultTimeout(7500)
+  page.setDefaultTimeout(25000)
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
@@ -20,6 +20,16 @@ try{
   await page.waitForSelector('dialog',{state:'hidden'})
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await page.context().setOffline(true);await page.reload();await page.waitForSelector('#metrics output');await page.context().setOffline(false)
+  await page.click('#observatory')
+  await page.click('#batch')
+  await page.fill('#duration','1')
+  await page.click('#launch')
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.startsWith('Finished'))
+  await page.click('#take')
+  await page.click('#observatory')
+  await page.waitForFunction(()=>document.querySelector('#probeResults').textContent.includes(' vs '))
+  await page.click('#restore')
+  await page.waitForSelector('dialog',{state:'hidden'})
   await page.click('#new');await page.click('#daily')
   await page.getByText('Divide',{exact:true}).click()
   await page.waitForFunction(()=>document.querySelector('#mission').textContent.includes('7 actions'))
