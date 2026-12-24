@@ -34,7 +34,7 @@ self.onmessage=({data:{world,bit,ticks}})=>{
   const done=world.t>=end||world.result||!world.cells.length
   const save=done||world.t>=next
   if(save)next=world.t+1200
-  postMessage({tests,done:!!done,t:world.t,n:world.cells.length,peak:scan(world).peak,world:save?world:null})
+  postMessage({tests,pairs:world.tissue.paired,depth:world.tissue.depth,done:!!done,t:world.t,n:world.cells.length,peak:scan(world).peak,world:save?world:null})
   if(done)return
  }while(world.t<end)
 }

@@ -1,3 +1,4 @@
+import {regulate} from './multicell.mjs'
 // Inputs 0..11 are sensors. Higher addresses read last tick's neural state.
 // A gene encodes two incoming synapses, a bias and a weighted output.
 // The genome is a variable-length list. Only actual nodes consume state.
@@ -42,7 +43,7 @@ function remember(s,c){
  v.tree[c.id%8192]=[c.id,c.sire,c.root,s.t,c.net.length,c.gen]
 }
 export function initialize(s){
- if(s.v===3&&s.evo)return s
+ if(s.v>=3&&s.evo)return s
  s.v=3
  s.evo={r:(s.seed^0xb51da)>>>0,tree:[null],changes:[0,0,0,0],findings:[],
   nutrient:Array.from({length:area},(_,i)=>1+.6*Math.sin(i*.27+s.seed)),
@@ -119,6 +120,7 @@ export function express(s,c,data,u){
   const z=Math.tanh((l<12?input[l]:prev[l-12])*a[2]+(r<12?input[r]:prev[r-12])*a[3]+a[4])
   next[j]=z;act[a[5]]+=z*a[6]
  }
+ regulate(s,c,act)
  c.state=next
  for(let j=0;j<7;j++)data[u+j]=Math.tanh(act[j])
  // Continuous resource allocation. No cell classes, assigned roles or colony reward.
@@ -137,7 +139,7 @@ export function express(s,c,data,u){
  data[u+7]+=.001*c.net.length+.008*extraction**2
 }
 export function validEvolution(s){
- if(s.v!==3)return true
+ if(s.v<3)return true
  const v=s.evo,finite=Number.isFinite
  const bounded=(a,n,f)=>Array.isArray(a)&&a.length<=n&&a.every(f)
  const count=x=>Number.isSafeInteger(x)&&x>=0

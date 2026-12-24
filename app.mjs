@@ -1,3 +1,6 @@
+import {replay} from './replay.mjs'
+import {validBodies} from './multicell.mjs'
+import {tissuePanel} from './atlas.mjs'
 import {scan,assays,mechanism} from './observe.mjs'
 import {lineage,validEvolution} from './evolution.mjs'
 import {create,apply,census,step,names,colors,validGene,cap,observations,upgrade} from './engine.mjs'
@@ -5,6 +8,8 @@ import {draw,controls} from './sea.mjs'
 const $=id=>document.getElementById(id)
 const seed=new URLSearchParams(location.search).get('seed')
 let s=create(seed===null?42:Number(seed)>>>0,false,new URLSearchParams(location.search).has('silent')||seed===null),speed=1,paused=false,selected,gene,tool='Inspect',timer,dirty=true
+const mask=Number(new URLSearchParams(location.search).get('disabled'))
+if(Number.isInteger(mask)&&mask>0&&mask<=255)s.knockout=mask
 const time=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
 function toast(msg){
  clearTimeout(timer);$('toast').textContent=msg;timer=setTimeout(()=>$('toast').textContent='',2900)
@@ -49,14 +54,14 @@ controls((x,y)=>{
  dirty=true;stats()
 })
 $('close').onclick=()=>{selected=null;dirty=true;stats()}
-$('clone').onclick=()=>{gene={k:selected.k,g:selected.g,net:selected.net};choose('Seed');toast('Tap to release clones')}
-$('dna').onclick=()=>download({k:selected.k,g:selected.g,net:selected.net},'DNA')
+$('clone').onclick=()=>{gene={k:selected.k,g:selected.g,net:selected.net,dev:selected.dev};choose('Seed');toast('Tap to release clones')}
+$('dna').onclick=()=>download({k:selected.k,g:selected.g,net:selected.net,dev:selected.dev},'DNA')
 const fields=['Temperature','Oxygen','Radiation','Nutrient flow']
 fields.forEach((name,i)=>{
  $('env').insertAdjacentHTML('beforeend','<label><span class="row">'+name+'<output id="v'+i+'"></output></span><input aria-label="'+name+'" type="range" id="r'+i+'" max="'+(i?100:45)+'"></label>')
  $('r'+i).oninput=e=>{s.env[i]=+e.target.value;dirty=true;stats()}
 })
-const switches=['mute','lock','solo','structure','chemistry','plasticity']
+const switches=['mute','lock','solo','structure','chemistry','plasticity','pores','development']
 switches.forEach((key,i)=>$(key).onchange=()=>{
  s.knockout=(s.knockout||0)^(1<<i)
  dirty=true
@@ -67,7 +72,7 @@ evolutionSummary.id='evolutionSummary'
 $('lab').before(evolutionSummary)
 function stats(){
  const o=observations(s)
- $('metrics').innerHTML=[['Bonds',o.links],['Largest group',o.largest],['Oldest bond',(o.oldest/20).toFixed(1)+' s'],['Sending / sensing',o.tx+' / '+o.rx],['Energy sent per tick',o.transfer.toFixed(2)]].map(([label,v])=>'<div class="row">'+label+'<output>'+v+'</output></div>').join('')
+ $('metrics').innerHTML=[['Living groups',s.tissue.active.length],['Regrown pairs',s.tissue.paired],['Cycle depth',s.tissue.depth],['Bonds',o.links],['Largest group',o.largest],['Oldest bond',(o.oldest/20).toFixed(1)+' s'],['Sending / sensing',o.tx+' / '+o.rx],['Energy sent per tick',o.transfer.toFixed(2)]].map(([label,v])=>'<div class="row">'+label+'<output>'+v+'</output></div>').join('')
  $('lab').hidden=s.daily
  switches.forEach((k,i)=>$(k).checked=!!(s.knockout&(1<<i)))
  const m=scan(s)
@@ -102,7 +107,7 @@ function stats(){
  if(selected){
   const {k,g,id,gen,e}=selected
   const chain=lineage(s,selected).slice(0,5).map(r=>r[0]).join(" ← ")
-  $('traits').innerHTML='<small style="color:'+colors[k]+'">'+names[k]+' #'+id+'</small><br>Generation '+gen+' · '+(g[3]>.53?'Hunter':'Grazer')+'<br>Energy '+Math.max(0,Math.round(e))+' · Size '+g[0].toFixed(1)+'<br>Speed '+g[1].toFixed(2)+' · Sight '+Math.round(g[4])+'<br>Optimum '+g[2].toFixed(1)+' °C<br>Signals '+(selected.pulseA||0).toFixed(2)+' / '+(selected.pulseB||0).toFixed(2)+'<br>Sent '+(selected.sent||0).toFixed(2)+' energy<br>Adhesion '+(g[17]??0).toFixed(2)+'<br>Neurons +'+selected.net.length+' · Flux '+selected.uptake.toFixed(3)+'<br>Allocation '+selected.expression.toFixed(2)+'<br>Root #'+selected.root+'<br>'+chain+(s.cells.includes(selected)?'':' · Lost')
+  $('traits').innerHTML='<small style="color:'+colors[k]+'">'+names[k]+' #'+id+'</small><br>Generation '+gen+' · '+(g[3]>.53?'Hunter':'Grazer')+'<br>Energy '+Math.max(0,Math.round(e))+' · Size '+g[0].toFixed(1)+'<br>Speed '+g[1].toFixed(2)+' · Sight '+Math.round(g[4])+'<br>Optimum '+g[2].toFixed(1)+' °C<br>Signals '+(selected.pulseA||0).toFixed(2)+' / '+(selected.pulseB||0).toFixed(2)+'<br>Sent '+(selected.sent||0).toFixed(2)+' energy<br>Adhesion '+(g[17]??0).toFixed(2)+'<br>Neurons +'+selected.net.length+' · Flux '+selected.uptake.toFixed(3)+'<br>Allocation '+selected.expression.toFixed(2)+'<br>Group '+(selected.body||'—')+' · State '+selected.mark.toFixed(2)+'<br>Bond flow '+selected.flow.toFixed(3)+'<br>Root #'+selected.root+'<br>'+chain+(s.cells.includes(selected)?'':' · Lost')
  }
 }
 function modal(html){
@@ -124,7 +129,7 @@ function start(world){
  s=upgrade(world);acc=0;resetLab();selected=null;choose('Inspect');paused=false;$('modal').close();$('reset').click();stats()
  history.replaceState(null,'',location.pathname)
 }
-$('guide').onclick=()=>modal(`<h2>Field guide</h2><p>Open Lab to see the Observatory, run accelerated experiments and restore checkpoints.</p>
+$('guide').onclick=()=>modal(`<h2>Field guide</h2><p>Inspect a connected cell and open Lab to see its group, or open Lab for the largest living group. Gold threads show current transport. Use the Observatory to view regrowth history, run accelerated experiments and restore checkpoints.</p>
 <p>Keep the sea diverse or see which lineage takes over. Tap a cell to inspect it. Drag the water to pan. Use + and − to zoom.</p>
 <p>Yellow flecks feed grazers. Ember starts as a hunter of smaller cells. Division depends on stored energy and the controller. Offspring inherit traits and steering weights with mutations.</p>
 <p>Blue threads are physical attachments. Cyan rings mark local signals and gold dots mark energy sent. Signals have no fixed meaning. A pulse costs energy even when nobody senses it. Bonds form at division if both cells express adhesion and break under stress.</p>
@@ -150,11 +155,11 @@ function validate(o){
  const pos=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1200&&p.y>=0&&p.y<=840
  const arr=(a,n,test)=>Array.isArray(a)&&a.length<=n&&a.every(test)
  const count=v=>Number.isSafeInteger(v)&&v>=0
- return [1,2,3].includes(o?.v)&&(o.knockout===undefined||count(o.knockout)&&o.knockout<=63)&&[o.t,o.seed,o.r,o.uid,o.births,o.kills,o.charges].every(count)&&
+ return [1,2,3,4].includes(o?.v)&&(o.knockout===undefined||count(o.knockout)&&o.knockout<=255)&&[o.t,o.seed,o.r,o.uid,o.births,o.kills,o.charges].every(count)&&
  typeof o.daily==='boolean'&&typeof o.wall==='boolean'&&['','Trial won','Trial lost'].includes(o.result)&&
  arr(o.cells,cap,c=>pos(c)&&validGene(c)&&['parent','bondAge','pulseA','pulseB','received','sent','response'].every(k=>c[k]===undefined||Number.isFinite(c[k])&&Math.abs(c[k])<1e12)&&[c.id,c.gen,c.age].every(count)&&[c.e,c.m,c.a].every(v=>Number.isFinite(v)&&Math.abs(v)<1e7))&&
  arr(o.food,2200,pos)&&arr(o.env,4,v=>count(v)&&v<=100)&&o.env.length===4&&o.env[0]<=45&&
- arr(o.history,120,a=>arr(a,4,count)&&a.length===4)&&arr(o.log,12,a=>Array.isArray(a)&&count(a[0])&&typeof a[1]==='string'&&a[1].length<150)&&validEvolution(o)
+ arr(o.history,120,a=>arr(a,4,count)&&a.length===4)&&arr(o.log,12,a=>Array.isArray(a)&&count(a[0])&&typeof a[1]==='string'&&a[1].length<150)&&validEvolution(o)&&validBodies(o)
 }
 function slot(world,key='slot'){
  return new Promise((resolve,reject)=>{
@@ -172,7 +177,7 @@ function slot(world,key='slot'){
 $('files').onclick=()=>{
  modal(`<h2>Worlds</h2><p>One local save slot. Saving overwrites it. Loading replaces the current world.</p><button id="save" class="primary">Save locally</button><button id="load">Load save</button><p>Export a snapshot or import a world or cell genome. Imported worlds open as sandboxes.</p><button id="export">Export world</button><button id="import">Import file</button><label>Share starting seed · sandbox<input readonly id="link"></label><button id="copy">Copy link</button><p id="status" role="status"></p>`)
  const status=msg=>$('status').textContent=msg
- $('link').value=location.origin+location.pathname+'?seed='+s.seed+(s.neutral?'&silent=1':'')
+ $('link').value=location.origin+location.pathname+'?seed='+s.seed+(s.neutral?'&silent=1':'')+(s.knockout?'&disabled='+s.knockout:'')
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);status('Seed link copied')}catch{$('link').select();status('Copy the selected link')}}
  $('save').onclick=async()=>{try{await slot(s);status('Saved on this device')}catch{status('Storage unavailable. Export instead.')}}
  $('load').onclick=async()=>{try{const obj=await slot();if(validate(obj))start(obj);else status('No valid save yet')}catch{status('Storage unavailable')}}
@@ -238,9 +243,15 @@ function showResults(){
  }
  if(waiting.length||probe)list.append('Running comparisons…')
 }
+function showReplay(){
+ modal('<h2>Family 150</h2><div class="record">Loading recording…</div><button id="backLab">Back to Lab</button>')
+ const holder=document.querySelector('.record')
+ replay(holder).catch(()=>holder.textContent='Recording unavailable. Reconnect and reload.')
+ $('backLab').onclick=showLab
+}
 function showLab(){
  const m=scan(s),g=s.evo
- modal(`<h2>Observatory</h2><small>Lineages &amp; variation</small>
+ modal(`<h2>Observatory</h2><button id="recording">Replay two splits · Family 150</button><div id="atlas"></div><small>Lineages &amp; variation</small>
  <p>${m.origins} founder families · ${m.nodes} extra neurons · ${m.peak} in the largest controller<br>
  ${g.changes.join(' / ')} additions, duplications, deletions and rewires<br>
  ${(m.divergence*100).toFixed(2)}% maximum deviation from a family reference · ${m.spread.toFixed(3)} largest allocation gap in a group of 3+</p>
@@ -248,6 +259,8 @@ function showLab(){
  <p>Left · nutrients &nbsp; Right · waste<br>${g.recycled.toFixed(1)} units recycled since creation</p>
  <small>Candidate events &amp; paired trials</small><p>First crossings in sandbox play and accelerated runs trigger 10-second copies. Results show normal vs disabled. These short comparisons are exploratory. Trial results stay in this session.</p>
  <div id="probeResults"></div>${s.daily?'':'<button id="batch" class="primary">Accelerate evolution</button><button id="restore">Load checkpoint</button>'}`)
+ $('recording').onclick=showReplay
+ $('atlas').append(tissuePanel(s,selected))
  const ctx=$('chem').getContext('2d')
  for(const [k,field] of [g.nutrient,g.waste].entries()){
   for(let i=0;i<field.length;i++){
@@ -279,7 +292,7 @@ function batch(){
   const worker=labWorker=new Worker('./worker.mjs',{type:'module'})
   worker.onmessage=({data})=>{
    if(worker!==labWorker)return
-   $('progress').textContent=(data.done?'Finished':'Running')+' · '+time(Math.floor(data.t/20))+' · '+data.n+' cells · '+data.peak+' extra neurons in the largest controller · '+data.tests.length+' comparisons'
+   $('progress').textContent=(data.done?'Finished':'Running')+' · '+time(Math.floor(data.t/20))+' · '+data.n+' cells · '+data.peak+' extra neurons in the largest controller · '+data.tests.length+' comparisons · '+data.pairs+' regrown pairs · depth '+data.depth
    if(data.world){
     lastSave=data.world;lastTests=data.tests;$('take').disabled=false
     slot(lastSave,'checkpoint').catch(()=>{if($('progress'))$('progress').textContent='Local storage failed. Use the in-memory checkpoint.'})
@@ -300,8 +313,8 @@ function frame(now){
   while(acc>=50){step(s);monitor();acc-=50;dirty=true}
   if(s.result||!s.cells.length){
    stats()
-   modal('<h2>'+(s.result||'Extinction')+'</h2><p>'+s.births+' births · '+s.kills+' hunts · '+census(s).filter(Boolean).length+' lineages remaining.</p><button id="again">Replay seed</button><button id="free">Continue sandbox</button>')
-   $('again').onclick=()=>start(create(s.seed,s.daily,s.neutral))
+   modal('<h2>'+(s.result||'Extinction')+'</h2><p>'+s.tissue.paired+' regrown pairs · cycle depth '+s.tissue.depth+'</p><p>'+s.births+' births · '+s.kills+' hunts · '+census(s).filter(Boolean).length+' lineages remaining.</p><button id="again">Replay seed</button><button id="free">Continue sandbox</button>')
+   $('again').onclick=()=>start({...create(s.seed,s.daily,s.neutral),knockout:s.knockout??0})
    $('free').onclick=()=>start({...s,daily:false,result:''})
   }
  }
@@ -309,4 +322,4 @@ function frame(now){
  draw(s,selected?.id);last=now;requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-
+if(new URLSearchParams(location.search).get('replay')==='150')showReplay()

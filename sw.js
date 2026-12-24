@@ -1,5 +1,5 @@
-const cache='primordia-3.0.2'
-const files=['./','./index.html','./style.css','./icon.svg','./manifest.webmanifest','./app.mjs','./engine.mjs','./sea.mjs','./gpu.mjs','./core.wasm','./worker.mjs','./evolution.mjs','./observe.mjs']
+const cache='primordia-4.0.0'
+const files=['./','./index.html','./style.css','./icon.svg','./manifest.webmanifest','./app.mjs','./engine.mjs','./sea.mjs','./gpu.mjs','./core.wasm','./worker.mjs','./evolution.mjs','./observe.mjs','./multicell.mjs','./atlas.mjs','./lineage.json','./replay.mjs']
 self.oninstall=e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('primordia-')&&k!==cache).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))
 self.onfetch=e=>{

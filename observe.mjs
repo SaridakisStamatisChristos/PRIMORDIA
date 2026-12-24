@@ -26,7 +26,7 @@ export function scan(s){
 }
 export const assays=[
  [8,'Structural mutation'],[16,'Chemistry'],[1,'Signal reception'],[2,'Energy transfer'],
- [4,'Attachment'],[32,'Metabolic plasticity']
+ [4,'Attachment'],[32,'Metabolic plasticity'],[64,'Bond transport'],[128,'Developmental feedback']
 ]
 export function detect(s){
  const v=s.evo,o=scan(s),adds=[]
@@ -41,8 +41,12 @@ export function detect(s){
  if(o.oldest>=100&&o.largest>=3)note(4,'Persistent bond and a cluster of 3+')
  if(o.spread>.25)note(32,'Metabolic spread above 0.25 in a cluster')
  if(o.divergence>.08)note(8,'Within-family genetic divergence above 8%')
+ if(s.tissue.transport>1)note(64,'Bond transport exceeded one unit')
+ if(s.tissue.diverse>=100)note(128,'Allocation gap sustained for five seconds')
+ if(s.tissue.paired)note(4,'Both fragments persisted and regrew')
+ if(s.tissue.depth>=2)note(128,'Repeated fragmentation and regrowth')
  return adds
 }
 export function mechanism(msg){
- return {'Controller growth':8,'Recycling exceeded 5 units':16,'Three or more signal responses':1,'Energy transfer exceeded 0.05 per tick':2,'Persistent bond and a cluster of 3+':4,'Metabolic spread above 0.25 in a cluster':32,'Within-family genetic divergence above 8%':8}[msg]||0
+ return {'Bond transport exceeded one unit':64,'Allocation gap sustained for five seconds':128,'Both fragments persisted and regrew':4,'Repeated fragmentation and regrowth':128,'Controller growth':8,'Recycling exceeded 5 units':16,'Three or more signal responses':1,'Energy transfer exceeded 0.05 per tick':2,'Persistent bond and a cluster of 3+':4,'Metabolic spread above 0.25 in a cluster':32,'Within-family genetic divergence above 8%':8}[msg]||0
 }

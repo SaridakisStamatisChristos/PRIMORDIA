@@ -1,3 +1,4 @@
+import {equip,initBodies,bud,contacts,censusBodies,validLoci} from './multicell.mjs'
 import {initialize,found,inherit,express,deposit,diffuse,validNet} from './evolution.mjs'
 import {detect} from './observe.mjs'
 export const names=['Aurora','Vespa','Helix','Ember']
@@ -15,10 +16,10 @@ export function event(s,msg){s.log.unshift([Math.floor(s.t/20),msg]);s.log.lengt
 function feed(s,x,y,r,n){
  for(let i=0;i<n&&s.food.length<2200;i++)s.food.push(point(s,x,y,r))
 }
-function born(s,p,k,g,gen=0,net){
+function born(s,p,k,g,gen=0,net,dev){
  if(s.cells.length>=cap)return
  s.cells.push({...p,k,g:g.length===11?g.concat(Array(9).fill(0)):g,id:++s.uid,gen,age:0,e:45+random(s)*25,a:random(s)*6.28,m:0})
- if(s.evo)found(s,s.cells.at(-1),net)
+ if(s.evo){found(s,s.cells.at(-1),net);equip(s.cells.at(-1),dev)}
 }
 function founder(s,k){
  // Radius, mobility, thermal optimum, hunting, sense and six recurrent steering weights
@@ -34,7 +35,7 @@ export function create(seed=42,daily=false,neutral=false){
  if(neutral)for(const c of s.cells)c.g.fill(0,11)
  s.neutral=neutral
  event(s,daily?'Trial started':'Four lineages seeded')
- return initialize(s)
+ return initBodies(initialize(s))
 }
 export function apply(s,tool,x,y,gene){
  if(s.daily&&(!s.charges||s.result))return false
@@ -42,7 +43,7 @@ export function apply(s,tool,x,y,gene){
  if(tool==='Bloom')feed(s,x,y,180,160)
  if(tool==='Seed'){
   let k=gene?.k??Math.floor(random(s)*4)
-  for(let i=0;i<8;i++)born(s,point(s,x,y,85),k,gene?.g??(s.neutral?founder(s,k).fill(0,11):founder(s,k)),0,gene?.net)
+  for(let i=0;i<8;i++)born(s,point(s,x,y,85),k,gene?.g??(s.neutral?founder(s,k).fill(0,11):founder(s,k)),0,gene?.net,gene?.dev)
  }
  if(tool==='Impact'){
   const outside=c=>(c.x-x)**2+(c.y-y)**2>125**2
@@ -53,6 +54,7 @@ export function apply(s,tool,x,y,gene){
   for(const c of s.cells)if(s.wall&&Math.abs(c.x-600)<5)c.x=c.x<600?595:605
  }
  settle(s)
+ if(tool==='Impact'||tool==='Divide')censusBodies(s,true)
  event(s,tool==='Divide'?(s.wall?'Rift formed':'Rift closed'):tool+' at '+Math.round(x)+', '+Math.round(y))
  return true
 }
@@ -65,7 +67,7 @@ const keys=['x','y','e','a','m','age','id','k','gen','parent','bondAge','pulseA'
 export const bounds=[[5,19],[.55,2],[0,45],[0,1],[30,95],...Array(15).fill([-3,3])]
 export function upgrade(s){
  for(const c of s.cells)if(c.g.length===11)c.g=c.g.concat(Array(9).fill(0))
- return initialize(s)
+ return initBodies(initialize(s))
 }
 function settle(s){
  const ids=new Map()
@@ -92,7 +94,8 @@ export function observations(s){
  return {links,largest,oldest,tx,rx,transfer}
 }
 function advance(s){
- if(s.v!==3)upgrade(s)
+ if(s.v!==4)upgrade(s)
+ contacts(s)
  if(s.t%4===0)diffuse(s)
  const aux=base+4400
  const memory=()=>new Float64Array(core.memory.buffer,core.buffer(),aux+12*cap)
@@ -117,7 +120,7 @@ function advance(s){
   if(data[q+2]<=0){deposit(s,parents[i],2);continue}
   const c=parents[i]??{g:Array.from(data.subarray(q+16,q+36))}
   for(const key of keys)c[key]=data[q++]
-  if(i>=parents.length)inherit(s,c,parents[data[u+8]])
+  if(i>=parents.length){const p=parents[data[u+8]];inherit(s,c,p);bud(s,c,p)}
   else {
    c.turn=data[u+9];c.stim=data[u+10]
    deposit(s,c,.002+.12*data[u+11])
@@ -132,6 +135,7 @@ function advance(s){
  }
  s.food.length=n
  settle(s)
+ censusBodies(s)
 }
 export function step(s){
  if(!s.cells.length&&s.daily&&!s.result)s.result='Trial lost'
@@ -152,5 +156,5 @@ export function step(s){
  if(s.daily&&(!s.cells.length||s.t>=2400))s.result=census(s).filter(Boolean).length>=3?'Trial won':'Trial lost'
 }
 export function validGene(c){
- return c&&(c.net===undefined||validNet(c.net))&&Number.isInteger(c.k)&&names[c.k]&&Array.isArray(c.g)&&[11,bounds.length].includes(c.g.length)&&c.g.every((v,i)=>Number.isFinite(v)&&v>=bounds[i][0]&&v<=bounds[i][1])
+ return c&&(c.dev===undefined||validLoci(c.dev))&&(c.net===undefined||validNet(c.net))&&Number.isInteger(c.k)&&names[c.k]&&Array.isArray(c.g)&&[11,bounds.length].includes(c.g.length)&&c.g.every((v,i)=>Number.isFinite(v)&&v>=bounds[i][0]&&v<=bounds[i][1])
 }

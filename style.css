@@ -56,3 +56,15 @@ input[type=checkbox]{width:auto;margin:0 6px 0 0;accent-color:var(--mint)}
 dialog{max-height:88dvh;overflow-y:auto}
 @media(max-width:440px){header strong{letter-spacing:1px;font-size:12px}header{gap:3px;padding-inline:5px}header button{padding-inline:6px}header img{width:23px}}
 @media(max-width:365px){header img{display:none}header strong{font-size:11px}}
+.atlas{margin:8px 0 20px;font-size:13px}
+.atlas canvas{width:100%;display:block;background:radial-gradient(ellipse,#16343c,#06141b);border-radius:12px}
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px 0;font-size:11px;color:var(--soft)}
+.counters b{display:block;color:var(--mint);font-size:21px;font-weight:500}
+#spec{max-height:76%}
+.record canvas{display:block;width:100%;margin:12px 0;background:#041318;border-radius:12px}
+.record input[type=range]{padding:0;height:20px}
+.jump{display:flex;justify-content:space-between}
+.jump button{font-size:12px;padding:8px;margin:2px}
+#groups span{display:inline-block;margin-right:8px}
+#recording{margin:0 0 15px;background:#163d37;color:var(--mint)}
+#tissueState{font-size:12px}

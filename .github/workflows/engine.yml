@@ -1,7 +1,7 @@
 name: PRIMORDIA verification
 on:
   push:
-    branches: [feature/primordia-3]
+    branches: [feature/primordia-4]
     paths: ['**.rs','**.mjs','**.html','**.css','**.wasm','.github/workflows/engine.yml','sw.js']
   pull_request:
 permissions:
@@ -34,3 +34,7 @@ jobs:
           diff -u results.txt /tmp/replica.csv
           node assays.mjs > /tmp/paired.csv
           diff -u assays.csv /tmp/paired.csv
+
+          node trace.mjs /tmp/lineage.json > /tmp/trace.json
+          cmp trace.json /tmp/trace.json
+          cmp lineage.json /tmp/lineage.json

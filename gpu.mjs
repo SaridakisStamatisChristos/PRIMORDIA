@@ -101,7 +101,7 @@ export function renderer(gl,bed,images){
    const b=ids.get(p.parent)
    if(b){
     const dx=b.x-p.x,dy=b.y-p.y
-    quad(p.x+dx/2,p.y+dy/2,Math.hypot(dx,dy),3,Math.atan2(dy,dx),5,.84)
+    quad(p.x+dx/2,p.y+dy/2,Math.hypot(dx,dy),3,Math.atan2(dy,dx),5,.84,Math.abs(p.flow)>.001?1:0)
    }
   }
   for(const p of s.cells){

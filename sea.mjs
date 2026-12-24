@@ -110,7 +110,7 @@ export function draw(s,id){
  const ids=new Map(s.cells.map(p=>[p.id,p]))
  for(const p of s.cells){
   const b=ids.get(p.parent)
-  if(b){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(b.x,b.y);c.strokeStyle='#68cff1';c.lineWidth=3;c.stroke()}
+  if(b){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(b.x,b.y);c.strokeStyle=Math.abs(p.flow)>.001?'#ffcf6a':'#68cff1';c.lineWidth=3;c.stroke()}
  }
  for(const p of s.cells){
   c.save();c.translate(p.x,p.y);c.rotate(p.a)

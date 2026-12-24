@@ -146,3 +146,91 @@ test('v2 world and DNA migrate without losing fixed traits',()=>{
  assert.deepEqual(s.cells.at(-1).net,dna.net)
  assert.notEqual(s.cells.at(-1).net,dna.net)
 })
+import {contacts,censusBodies,validBodies,bud,equip} from './multicell.mjs'
+function chain(n=4){
+ const s=create(71,false,true)
+ s.cells.length=n
+ s.cells.forEach((c,i)=>{
+  c.parent=i?s.cells[i-1].id:0;c.x=200+i*15;c.y=200
+ })
+ censusBodies(s)
+ return s
+}
+function grow(s,parent){
+ const c=structuredClone(parent)
+ c.parent=parent.id;c.id=++s.uid;c.sire=parent.id;c.body=0
+ s.cells.push(c)
+ return c
+}
+test('bond transport conserves energy less the channel loss, and requires bilateral expression',()=>{
+ const s=chain(2),[a,b]=s.cells
+ a.e=100;b.e=1;a.dev[0]=2
+ contacts(s);assert.equal(s.tissue.transport,0)
+ b.dev[0]=2
+ const off=structuredClone(s);off.knockout=64;contacts(off)
+ assert.equal(off.tissue.transport,0)
+ contacts(s);assert.ok(b.e>1&&a.e<100)
+ assert.ok(Math.abs(a.e+b.e+.04*s.tissue.transport-101)<1e-10)
+})
+test('many recipients cannot overdraw a central cell',()=>{
+ const s=chain(50)
+ for(const c of s.cells){c.dev[0]=3;c.e=1;c.parent=1}
+ s.cells[0].parent=0;s.cells[0].e=100
+ contacts(s);assert.ok(Math.abs(s.cells[0].e-85)<1e-9)
+})
+test('same genome expresses different states at different positions and can partition them',()=>{
+ const s=chain(3),[a,b,c]=s.cells
+ for(const x of s.cells){x.dev[3]=.5;x.dev[9]=1}
+ contacts(s);assert.ok(b.mark>a.mark);assert.equal(a.mark,c.mark)
+ const daughter=structuredClone(a)
+ bud(s,daughter,a);assert.ok(daughter.mark>0&&a.mark<0)
+ s.knockout=128;contacts(s)
+ assert.ok(s.cells.every(x=>x.mark===0))
+})
+test('two surviving and growing fragments required, followed by a second verified cycle',()=>{
+ const s=chain(),[a,b,c,d]=s.cells
+ s.t=61;c.parent=0;censusBodies(s)
+ assert.equal(s.tissue.splits,1)
+ s.t+=60
+ const e=grow(s,b);censusBodies(s);assert.equal(s.tissue.paired,0)
+ grow(s,d);censusBodies(s)
+ assert.equal(s.tissue.paired,1);assert.equal(s.tissue.depth,1)
+ const f=grow(s,e);censusBodies(s)
+ s.t++;e.parent=0;censusBodies(s)
+ grow(s,a);grow(s,f);s.t+=60;censusBodies(s)
+ assert.equal(s.tissue.paired,2);assert.equal(s.tissue.depth,2)
+ assert.ok(s.tissue.history[0].slice(5).includes(s.tissue.history[1][3]))
+})
+test('manual cuts, young groups, short-lived pieces and singletons do not qualify',()=>{
+ for(const mode of ['manual','young','lost','singleton','timeout']){
+  const s=chain()
+  s.t=mode==='young'?30:65
+  s.cells[mode==='singleton'?1:2].parent=0
+  censusBodies(s,mode==='manual')
+  if(mode==='lost')s.cells.pop()
+  s.t+=mode==='timeout'?601:80
+  grow(s,s.cells[0]);grow(s,s.cells.at(-2));censusBodies(s)
+  assert.equal(s.tissue.paired,0,mode)
+ }
+})
+test('v3 migration preserves ancestry, v4 validation rejects invalid development data',()=>{
+ const s=run(create(42,false,true),80)
+ const tree=structuredClone(s.evo.tree)
+ s.v=3;delete s.tissue
+ upgrade(s);assert.equal(s.v,4);assert.deepEqual(s.evo.tree,tree)
+ assert.ok(validBodies(s))
+ s.cells[0].dev[1]=Infinity
+ assert.equal(validBodies(s),false);assert.equal(validGene(s.cells[0]),false)
+})
+test('neutral development, inheritance, cloning and disabled adhesion',()=>{
+ const s=create(22,false,true)
+ assert.ok(s.cells.every(c=>c.dev.every(v=>v===0)))
+ s.knockout=4
+ run(s,300)
+ assert.ok(s.cells.some(c=>c.dev.some(v=>v!==0)))
+ assert.equal(s.tissue.peak,0)
+ const a=s.cells.find(c=>c.dev.some(v=>v!==0))
+ apply(s,'Seed',500,500,a)
+ assert.deepEqual(s.cells.at(-1).dev,a.dev)
+ assert.notEqual(s.cells.at(-1).dev,a.dev)
+})
