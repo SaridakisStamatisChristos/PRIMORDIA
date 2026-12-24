@@ -1,0 +1,30 @@
+name: Basin selection trials
+on:
+  push:
+    branches: [feature/primordia-12]
+    paths: ['.github/workflows/arena12.yml']
+permissions:
+  contents: read
+jobs:
+  contest:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [16001,16005,16009,16013,16017,16021,16025,16029,16033,16037,16041,16045,16049,16053,16057,16061,16065,16069,16073,16077,16081,16085,16089,16093]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustc --edition 2021 -O --cfg arena12 world.rs
+          start=${{ matrix.seed }}
+          seq "$start" "$((start+3))" | xargs -P 2 -I@ ./world arena @
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/basin.wasm
+          base64 -w 3000 /tmp/basin.wasm | sed 's/^/BIN12/'
+          rustc --edition 2021 -O --cfg arena12 --test world.rs -o /tmp/tests
+          /tmp/tests

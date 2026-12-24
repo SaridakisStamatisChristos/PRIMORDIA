@@ -1187,6 +1187,11 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(arena12)]
+    if args[1] == "arena" {
+        arena12(args[2].parse().unwrap());
+        return;
+    }
     if args[1] == "relay" {
         relay(args[2].parse().unwrap());
         return;
@@ -1543,3 +1548,6 @@ include!("pulse.rs");
 include!("loom.rs");
 
 include!("relay.rs");
+
+#[cfg(arena12)]
+include!("arena12.rs");

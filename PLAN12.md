@@ -1,0 +1,5 @@
+# Basin experiment, frozen before collection
+
+96 sources 16001–16096. First Relay matched pair per eligible source. Two side swaps, four conditions, eight 400-tick contests per series. Start with equal numbers of reset cells in rows. Transfer up to six uniformly sampled mature groups (size ≥2 and age ≥5), including mixed ancestry. Maintain cells at their coordinates in fresh worlds. Extinction stays zero. No rewards or selection on the measured phenotype.
+
+Primary outcomes are cumulative successful pure-parent splits (engine paired events attributed by parent root) and end-of-round-eight cell abundance before transfer. Test pattern minus control averaged over swaps in each condition. Also test the change in each contrast from even to patchy with exchange enabled and its interaction with exchange (enabled change minus disabled change). Twelve two-sided exact source sign-flip tests, Holm family at .05. No filtering survivors. Activity, mixed groups, passage counts and early vs late patterns descriptive. Selection is ecological sorting across serial bottlenecks, not proof of evolved adaptations.

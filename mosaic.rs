@@ -1,5 +1,13 @@
 // The landscape, chemistry and inherited polarity are local. Only the census
 // reads a lineage label. Disabling an effect retains its mutation draws.
+const PATCH12: u32 = 1 << 27;
+const EVEN12: u32 = 1 << 28;
+fn supply12(i:usize, mask:u32, h:usize) -> (i32,i32) {
+    if mask & PATCH12 != 0 {
+        if (i%W/3+i/W/2)%2==0 {(6,0)} else {(0,6)}
+    } else if mask & EVEN12 != 0 {(3,3)}
+    else {([6,1,5,2,3][h],[1,6,2,5,3][h])}
+}
 const MOSAIC: u32 = 1024;
 const NO_SWAP: u32 = 2048;
 const RESET_MARK: u32 = 4096;
@@ -48,8 +56,9 @@ impl Cell {
         }
         let h = habitat(i, mask);
         let bias = (self.dna.program[0] + self.mem[1] + self.mark / 2 + self.tune(mask,2)).clamp(-48, 48);
-        let a = ((48 + bias) * [6, 1, 5, 2, 3][h] / 96).min(t[0] / 40);
-        let b = ((48 - bias) * [1, 6, 2, 5, 3][h] / 96).min(t[1] / 2);
+        let (ar,br)=supply12(i,mask,h);
+        let a = ((48 + bias) * ar / 96).min(t[0] / 40);
+        let b = ((48 - bias) * br / 96).min(t[1] / 2);
         t[1] -= b * 2;
         self.pool[0] = (self.pool[0] + a).min(36);
         self.pool[1] = (self.pool[1] + b).min(36);
