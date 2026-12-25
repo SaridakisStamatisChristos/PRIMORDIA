@@ -21,7 +21,7 @@ jobs:
           mv /tmp/shipped.wasm core.wasm
       - name: Check WebGL2, persistence, offline mode and checkpoint workers
         run: |
-          npm install --no-save playwright-core
+          npm ci
           python3 -m http.server 8111 &
           node browser.mjs
           node browser5.mjs

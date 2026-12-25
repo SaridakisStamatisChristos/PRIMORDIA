@@ -1,20 +1,73 @@
-"""Rerun the published campaign in parallel, resuming at world boundaries."""
+"""Rerun the published campaigns in parallel, resuming at world boundaries.
+
+Panels: A 4.0, B-I 5.0, J-O 6.0, P-R 6.1, S-X 7.0, 0-7 8.0, a-l 9.0,
+m-t 10.0, u 11.0 pilot, v 11.0 initial, w 11.0 repeat, x 12.0.
+"""
 import argparse
 import csv
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parent
 SOURCES = ['baseline.mjs','core.wasm','engine.mjs','multicell.mjs','evolution.mjs',
-           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','shoal.csv','confirm.csv','mosaic.csv','extended.csv','estuary.csv','reference.csv','campaign.csv']
+           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','arena12.rs','fitness11.py','rust-toolchain.toml',
+           'pulse.csv','loom.csv','relay.csv','confirmation11.csv','replication11.csv','donors12.csv','basin12.csv','shoal.csv','confirm.csv','mosaic.csv','extended.csv','estuary.csv','reference.csv','campaign.csv']
+
+# Source worlds per campaign that writes several rows for each seed.
+RELAY = {'u': ('relay.csv',range(13001,13049)),
+         'v': ('confirmation11.csv',range(14001,14033)),
+         'w': ('replication11.csv',range(15001,15065))}
+
+
+def rows_by_seed(name):
+    found = {}
+    for line in (ROOT / name).read_text().splitlines()[1:]:
+        found.setdefault(int(line.split(',',1)[0]),[]).append(line)
+    return found
+
+
+def build(cache, panels):
+    """Compile only the native variants the chosen panels need."""
+    def rustc(out, *flags, cwd=ROOT):
+        if not out.exists():
+            tmp = out.with_suffix('.tmp')
+            subprocess.run(['rustc','--edition','2021','-O',*flags,'world.rs','-o',tmp],cwd=cwd,check=True)
+            tmp.replace(out)
+        return out
+    exe = {'world': rustc(cache / 'world')}
+    if 'x' in panels:
+        exe['arena'] = rustc(cache / 'arena','--cfg','arena12')
+    if 'v' in panels or 'w' in panels:
+        # fitness11.py adds the clone arm and reproduction counts to a private copy.
+        copy = cache / 'relay-source'
+        if not (cache / 'fitness').exists():
+            shutil.rmtree(copy,ignore_errors=True)
+            copy.mkdir()
+            for source in ROOT.glob('*.rs'):
+                shutil.copy(source,copy)
+            subprocess.run([sys.executable,ROOT / 'fitness11.py'],cwd=copy,check=True)
+        exe['fitness'] = rustc(cache / 'fitness',cwd=copy)
+    return exe
+
+
+def clean(text):
+    """Drop record prefixes. An unmatched source leaves only its MISS line."""
+    lines = []
+    for line in text.splitlines():
+        for prefix in ('DATA','ARENA','PAIR'):
+            line = line.removeprefix(prefix)
+        lines.append(line)
+    return '\n'.join(lines)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX01234567')
+    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX01234567abcdefghijklmnopqrstuvwx')
     parser.add_argument('--seed', type=int)
     args = parser.parse_args()
     version = hashlib.sha256()
@@ -22,8 +75,8 @@ def main():
         version.update((ROOT / path).read_bytes())
     cache = ROOT / '.campaign' / version.hexdigest()
     cache.mkdir(parents=True, exist_ok=True)
-    exe = cache / 'world'
-    subprocess.run(['rustc','--edition','2021','-O','world.rs','-o',exe], cwd=ROOT,check=True)
+    binaries = build(cache,args.panels)
+    exe = binaries['world']
     tasks = []
     for path in ['reference.csv','campaign.csv','estuary.csv','extended.csv','mosaic.csv','shoal.csv','confirm.csv']:
         with (ROOT / path).open() as f:
@@ -57,6 +110,30 @@ def main():
                     command = [exe,str(p),k,k]
                 if panel in args.panels and (args.seed is None or seed == args.seed):
                     tasks.append((panel,seed,command,','.join(row)))
+    for path, first in [('pulse.csv','a'),('loom.csv','m')]:
+        for line in (ROOT / path).read_text().splitlines()[1:]:
+            p, seed = line.split(',')[:2]
+            panel = chr(ord(first)+int(p))
+            # Extinct worlds stop early, so take the budget and not the final tick.
+            budget = '180000' if path == 'pulse.csv' else '240000'
+            if panel in args.panels and (args.seed is None or int(seed) == args.seed):
+                tasks.append((panel,int(seed),[exe,path[:-4],p,seed,budget],line))
+    for panel, (path, seeds) in RELAY.items():
+        if panel not in args.panels:
+            continue
+        found = rows_by_seed(path)
+        assert set(found) <= set(seeds)
+        for seed in seeds:
+            if args.seed is None or seed == args.seed:
+                command = [binaries['world' if panel == 'u' else 'fitness'],'relay',str(seed)]
+                tasks.append((panel,seed,command,'\n'.join(found.get(seed,[]))or f'MISS{seed},80000'))
+    if 'x' in args.panels:
+        rounds = rows_by_seed('basin12.csv')
+        for seed, (donor,) in rows_by_seed('donors12.csv').items():
+            if args.seed is None or seed == args.seed:
+                _, tick, pattern, _ = donor.split(',')
+                expected = '\n'.join([donor,*rounds[seed]]) if int(pattern) else f'MISS{seed},{tick}'
+                tasks.append(('x',seed,[binaries['arena'],'arena',str(seed)],expected))
     if not tasks:
         parser.error('No matching worlds')
 
@@ -65,7 +142,7 @@ def main():
         record = cache / f'{panel}-{seed}.csv'
         if record.exists() and record.read_text().strip() == expected:
             return True
-        actual = subprocess.check_output(command,cwd=ROOT,text=True).strip().removeprefix('DATA')
+        actual = clean(subprocess.check_output(command,cwd=ROOT,text=True).strip())
         tmp = record.with_suffix('.tmp')
         tmp.write_text(actual+'\n')
         tmp.replace(record)
