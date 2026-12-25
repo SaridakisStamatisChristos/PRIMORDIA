@@ -112,7 +112,7 @@ fn trials17(seed:u32, shrink:u32) {
 
 fn film17(seed:u32, world:usize) {
     let pop=line17(seed,1,&wild15(seed).unwrap(),RELAY,true,true,200).unwrap();
-    println!("{}",film_chain(deme17(&pop[world%DEMES],mix9(seed ^ (world as u32) << 8,1740),RELAY,true),seed,world));
+    println!("{}",film_chain(deme17(&pop[world%DEMES],mix9(seed ^ (world as u32) << 8,1740),RELAY,true),seed,world).replace("Evolved line 2","Release line"));
 }
 
 #[test]
