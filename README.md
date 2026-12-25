@@ -1,96 +1,101 @@
-# PRIMORDIA 13.0 · Lineage
+# PRIMORDIA 14.0 · Threshold
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Frozen plan](PLAN13.md) · [Basin 12.0 and earlier](BASIN12.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Watch 25 cycles](https://saridakisstamatischristos.github.io/PRIMORDIA/?chain14=1) · [Frozen plan](PLAN14.md) · [Lineage 13.0 and earlier](LINEAGE.md)
 
-**Groups can evolve to reproduce better as groups.** After 100 generations of artificial selection between demes, selected lines completed 266 split-and-regrowth cycles per deme against 39 in random controls. The gain appeared in all 31 sources and held in new environments and in direct competition. **Division of labor did not drive it.** Blocking resource exchange made no detectable difference, and no world reached 20 consecutive cycles.
+**A lineage passed 20 consecutive cycles for the first time.** Eight worlds in six of 19 sources crossed the threshold set in 5.0. The longest chain reached 25, and no split in any of the eight chains lost a cell. **The groups are tiny.** In the 25-cycle chain every parent has two cells, which separate and each regrow a partner.
 
 | Milestone | Frozen criterion | Result |
 |---|---|---|
-| M4 · Persistence | A world with 20 consecutive cycles | **Not met.** Best 16 across 124 selected worlds, with every split in that chain loss-free. The archived record remains 19 |
-| M5 · Specialized function | Exchange or mark responses help in same-genome contests | **Not met** |
-| M6 · Collective advantage | Selected lineages win duels on splits and final cells | **Met**, with limits below |
-| M7 · Response to selection | Selected beats random after 100 generations | **Met** |
+| M4 · Persistence | An unseen world with 20 consecutive cycles | **Met** in 8 of 1,216 worlds bred for chain depth, 0 of 2,432 others |
+| M5 · Specialized function | Evolved lines depend on exchange and at least 10% of groups are divided | **Not met.** 0.15% of groups divided |
+| M6 · Group-level advantage | Selected lines win undisturbed contests, and need bonds to do so | **Not met** |
+| M7 · Response to selection | Met in [13.0](LINEAGE.md) | Seen again here for chain length |
 
-Open **13.0 results** on the site for the generation chart.
+Open **14.0 results** on the site to compare sources and replay the 25 cycles.
 
-## Selection between groups
+## Planned tests
 
-32 fresh sources, 31 with a donor. Each line has 16 demes. A deme starts from four reset cells whose genomes come from one mature group and lives 600 ticks alone. In the selected line the four demes with the most successful splits found the next 16. In the random line four eligible demes are drawn at random. Only genomes pass between generations. Cells never read the score.
+20 fresh sources, 19 with a donor. One value per source, two-sided exact sign flips, one Holm family of eight at 5%.
 
-| Generation | 1 | 11 | 21 | 41 | 61 | 81 | 100 |
+| Test | n | First | Second | Difference | Sources up | Raw p | Holm p |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Selected, cycles per deme | 28.8 | 91.7 | 143.8 | 197.1 | 227.4 | 247.4 | 263.1 |
-| Random | 28.8 | 28.1 | 33.8 | 34.5 | 34.8 | 37.8 | 39.2 |
+| Longest chain, depth line v random | 19 | 17.526 | 6.4211 | 11.105 | 19 | 3.8147e-06 | 3.0518e-05 |
+| Longest chain, depth line v split line | 19 | 17.526 | 13.263 | 4.2632 | 17 | 0.00039291 | 0.0019646 |
+| Rivals with bonds, cells | 19 | 98.655 | 87.702 | 10.953 | 13 | 0.68244 | 1 |
+| Rivals without bonds, cells | 19 | 97.028 | 77.998 | 19.03 | 11 | 0.54073 | 1 |
+| Bonds change the advantage, cells | 19 | 10.953 | 19.03 | -8.0771 | 6 | 0.64888 | 1 |
+| Evolved line reactions per deme, exchange on v off | 19 | 8.4766e+05 | 8.2151e+05 | 26148 | 18 | 7.6294e-06 | 4.5776e-05 |
+| Divided groups %, exchange open v blocked | 19 | 4.2353 | 0.015263 | 4.22 | 13 | 0.011108 | 0.044434 |
+| Seeded line reactions per deme, exchange on v off | 19 | 7.9023e+05 | 7.2164e+05 | 68595 | 19 | 3.8147e-06 | 3.0518e-05 |
 
-| Test | n | First | Second | Difference | Raw p | Holm p |
+## M4 · Twenty cycles
+
+Line 2 was bred for 200 generations on the summed chain depth of its successful splits. It was then tested in 64 new worlds of 2,000 ticks per source. Rules and criterion are unchanged since 5.0.
+
+| Line | Mean longest chain | Best | Best loss-free | Worlds at 20+ | Loss-free 20+ | Sources at 20+ |
 |---|---:|---:|---:|---:|---:|---:|
-| Garden cycles per deme, selected v random | 31 | 266.27 | 38.907 | 227.36 | 9.3132e-10 | 5.5879e-09 |
-| Duel splits, selected v random | 31 | 726.23 | 59.637 | 666.59 | 1.5832e-08 | 4.7497e-08 |
-| Duel final cells, selected v random | 31 | 139.51 | 57.508 | 82 | 0.0031271 | 0.0062541 |
-| Longest chain, selected v random | 31 | 11.71 | 6.4516 | 5.2581 | 1.8626e-09 | 9.3132e-09 |
-| Longest loss-free chain, selected v random | 31 | 11.065 | 4.6129 | 6.4516 | 1.8626e-09 | 9.3132e-09 |
-| Selected garden cycles per deme, exchange on v off | 31 | 266.27 | 265.95 | 0.31552 | 0.3613 | 0.3613 |
+| Random | 6.421 | 12 | 11 | 0/1216 | 0/1216 | 0/19 |
+| Splits | 13.26 | 17 | 17 | 0/1216 | 0/1216 | 0/19 |
+| Chain depth | 17.53 | 25 | 25 | 8/1216 | 8/1216 | 6/19 |
 
-Six planned two-sided exact sign-flip tests share one Holm correction at 5%. Garden, duel and chain environments were never used during selection. Duels run eight Basin rounds with uniform transfers and no score.
+### What the chains are made of
 
-### What changed
+This audit was added after the replay showed two-cell groups. It was not planned. It covers every successful split in all 3,648 chain worlds ([data](sizes14.csv)).
 
-These comparisons are descriptive. They were not planned tests.
+| Line | Parents of 2 cells | 3 | 4–7 | 8+ | Mean mature group |
+|---|---:|---:|---:|---:|---:|
+| Random | 5.8% | 19.4% | 47.9% | 26.9% | 4.29 |
+| Splits | 39.0% | 29.5% | 28.7% | 2.7% | 2.53 |
+| Chain depth | 61.2% | 19.9% | 17.5% | 1.4% | 2.40 |
 
-- Selected demes made 21% more births than random demes but 107 cycles per 1,000 births instead of 19. Final cell counts were 9% higher. More cells alone do not explain the gain.
-- 93% of selected cycles were loss-free, against 46% in random lines and 38% in ancestors. Selected groups divide without losing members.
-- The energy response of bonds became strongly negative (mean −27, random +5). Bonds weaken when cells are well fed, so groups tend to split when they can afford to regrow. The respiration gene also fell.
-- Exporter and divider roles became rarer, from 148 pattern ticks per deme in random lines to 97.
-- Median realized heritability was 0.046 over the whole experiment. The response slows as lines improve.
+Selection found the shortest life cycle available: two cells, then two single cells, then two pairs. That is a repeatable collective cycle with a single-cell stage. It is also the simplest one the criterion allows, because single cells count as fragments. It does not show large or complex bodies that persist.
 
-## Twins
+## M6 · Is the advantage collective?
 
-96 fresh sources, 92 with a donor. Both sides start with identical genomes. Only one lineage is treated, on patchy terrain, for eight rounds. This removes the genome differences that limited [Basin](BASIN12.md).
+The [13.0 duels](LINEAGE.md) moved whole groups between rounds, which may itself reward splitting. Here the selected and random lines share one basin for 3,000 ticks with no transfers, with bonds and without. Selected lines were not reliably better in either case, and bonds did not change the difference. Results varied widely between sources. The 13.0 advantage therefore holds under group transfers, not in general.
 
-| Test | n | First | Second | Difference | Raw p | Holm p |
-|---|---:|---:|---:|---:|---:|---:|
-| Exchange cut, splits | 92 | 80.957 | 91.951 | -10.995 | 0.26643 | 1 |
-| Mark responses muted, splits | 92 | 93.598 | 74.777 | 18.821 | 0.054117 | 0.3247 |
-| Pattern minus control genomes, splits | 92 | — | — | -10.495 | 0.4315 | 1 |
-| Exchange cut, final cells | 92 | 93.957 | 101.22 | -7.2663 | 0.55736 | 1 |
-| Mark responses muted, final cells | 92 | 108.16 | 91.837 | 16.321 | 0.24772 | 1 |
-| Pattern minus control genomes, final cells | 92 | — | — | -17.353 | 0.28032 | 1 |
+## M5 · A world that rewards specialists
 
-Uncorrected checks:
+One cell cannot do both jobs well here. An even split of effort makes 6 quarter units of each reserve per tick, full commitment makes 24 of one.
 
-| Test | n | First | Second | Difference | Raw p | Holm p |
-|---|---:|---:|---:|---:|---:|---:|
-| Sham, splits | 92 | 77.217 | 77.217 | 0 | 1 | — |
-| Exchange cut, control genomes, splits | 92 | 86.924 | 87.424 | -0.5 | 0.96404 | — |
-| Sham, final cells | 92 | 98.565 | 98.565 | 0 | 1 | — |
-| Exchange cut, control genomes, final cells | 92 | 104.78 | 94.696 | 10.087 | 0.43072 | — |
+| Trade-off line | Reactions per deme, exchange on | Off | Births | Divided groups % |
+|---|---:|---:|---:|---:|
+| Evolved from scratch | 847,658 | 821,511 | 1,696 | 0.15 |
+| Seeded | 790,232 | 721,637 | 1,505 | 4.24 |
+| Seeded, exchange blocked | 855,667 | 845,787 | 1,445 | 0.02 |
+| Hand-built generalist | 597,133 | 557,436 | 1,316 | 0.20 |
+| Hand-built specialist | 627,129 | 328,271 | 1,561 | 54.66 |
 
-Neither exchange nor the mark responses gave a detectable advantage. Sham differences are exactly zero by construction, because swapping sides mirrors the labels. That confirms the labels are neutral. A nonsignificant difference does not establish equivalence.
+- **The physics rewards it.** Hand-built specialists made 5% more reactions and 19% more births than matched generalists, and lost almost half their reactions without exchange.
+- **It did not evolve.** Lines bred from scratch for yield used exchange slightly (3% more reactions) but almost no group held both specialists.
+- **It was rarely kept.** Both planned retention tests passed, but the 4.2% average comes mostly from one source, 20010, where 69% of groups stayed divided. Across all seeded demes the share fell from 27.5% to 3.9%. Evolved generalists out-produced the hand-built specialists.
 
 ## Limits
 
-- M7 is a response to artificial selection between isolated demes. It does not show that this selection arises on its own in an open world.
-- The duels show that selected lineages beat drifting ones. They do not separate the group contribution from improvements in individual cells. Repeating them with bonds disabled would.
-- Splits, the selected score, are also one duel endpoint. Final cells are the more independent evidence.
-- M4 was tested with four 40,000-tick worlds per line. An excluded pilot world reached 19. Score rewards many cycles, not long chains.
+- M4 and M7 come from artificial selection between isolated demes. Nothing here shows that such selection arises in an open world.
+- The score rewarded deep chains directly. Passing worlds are still rare, 0.7% of line 2.
+- Pilot sources 18002–18005 shaped the scores and the trade-off world and are excluded. The plan recorded that M5 was expected to fail.
+- A nonsignificant difference does not establish equivalence.
 
 ## Reproduce
 
 ```sh
-rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --test world.rs -o /tmp/tests13
-/tmp/tests13
-python3 stats13.py
-python3 reproduce.py --panels y --jobs 4
-python3 reproduce.py --panels z --jobs 4
+rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --test world.rs -o /tmp/tests14
+/tmp/tests14
+python3 stats14.py
+python3 reproduce.py --panels 8 --jobs 4
+rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 world.rs -o /tmp/world14
+/tmp/world14 film 20014 60 | sed -n 's/^FILM//p' | cmp - chain14.json
+/tmp/world14 sizes 20014 100 | grep '^SIZE'
 ```
 
-Panel y reruns the twins, a few seconds per source. Panel z reruns the selection experiment, about a minute per source. [export13.py](export13.py) names every column.
+Each source takes about seven minutes on one core. [export14.py](export14.py) names every column.
 
-**Data.** [Donors](donors13.csv) · [Twins](twins13.csv) · [Generations](lines13.csv) · [Duels](duels13.csv) · [Garden](garden13.csv) · [Chains](chains13.csv) · [Gene sums](genes13.csv). In the selection files, line 0 is the ancestor, 1 random and 2 selected, except in lines13.csv, where 0 is random and 1 selected. In duels A is selected and B random. In twins A is untreated and B treated.
+**Data.** [Donors](donors14.csv) · [Generations](lines14.csv) · [Chains](chains14.csv) · [Rivals](rivals14.csv) · [Garden](garden14.csv) · [Parent sizes](sizes14.csv) · [Filmed chain](chain14.json). Lines are 0 random, 1 splits, 2 chain depth, 3 evolved for yield, 4 seeded with specialists, 5 seeded with exchange blocked, 6 hand-built generalist and 7 hand-built specialist.
 
-The experiments run natively. The browser engine is unchanged from 12.0 and cannot replay them yet.
+The experiments run natively. The browser replays the filmed chain from recorded frames, and its live engine is unchanged from 12.0.
 
-`reproduce.py` reruns the main campaigns from 5.0 to 13.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
+`reproduce.py` reruns the main campaigns from 5.0 to 14.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
 
 ## License
 

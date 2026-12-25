@@ -620,7 +620,7 @@ impl World {
                 let used = c.provisions(i, self.mask, t);
                 self.study.converted += used as u64;
                 if self.mask & NO_PATH == 0 {
-                    extra = 2 * used - 1 - c.dna.program[1].max(0) / 24
+                    extra = if self.mask & TRADE != 0 { used } else { 2 * used } - 1 - c.dna.program[1].max(0) / 24
                 }
             }
             let fixed = (5 + c.trait_at(8) / 10).clamp(0, 10);
@@ -1187,6 +1187,21 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(primordia14)]
+    if args[1] == "film" {
+        film14(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
+    #[cfg(primordia14)]
+    if args[1] == "sizes" {
+        sizes14(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
+    #[cfg(primordia14)]
+    if args[1] == "trials" {
+        trials14(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
     #[cfg(primordia13)]
     if args[1] == "twin" {
         twin13(args[2].parse().unwrap());
@@ -1585,3 +1600,6 @@ include!("arena12.rs");
 // Build with --cfg arena12 --cfg primordia13. Twin contests reuse the Basin rounds.
 #[cfg(primordia13)]
 include!("select13.rs");
+
+#[cfg(primordia14)]
+include!("select14.rs");

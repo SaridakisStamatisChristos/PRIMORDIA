@@ -22,8 +22,9 @@ $('lineage').onclick=async()=>{
   <tr><td>Duel splits</td><td>726.2</td><td>59.6</td><td>&lt;0.001</td></tr>
   <tr><td>Duel final cells</td><td>139.5</td><td>57.5</td><td>0.006</td></tr>
   <tr><td>Longest loss-free chain</td><td>11.1</td><td>4.6</td><td>&lt;0.001</td></tr></tbody></table>
+  <p>Later tests in 14.0 found that this selection also shrinks groups, and that the duel advantage needs group transfers.</p>
   <p>Division of labor did not explain the gain. Blocking exchange left selected demes at 266.0 cycles. In 92 same-genome contests neither exchange nor developmental responses helped. No world reached 20 consecutive cycles.</p>
-  <p><a download href="lines13.csv">Generation CSV</a> · <a download href="chains13.csv">Chains</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods and limits</a></p></div>`
+  <p><a download href="lines13.csv">Generation CSV</a> · <a download href="chains13.csv">Chains</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA/blob/main/LINEAGE.md">Methods and limits</a></p></div>`
   function render(){
    const seed=+$('source13').value
    const rows=lines.filter(r=>!seed||r[0]===seed),n=seed?1:seeds.length
