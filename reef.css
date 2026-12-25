@@ -75,3 +75,6 @@ dialog p{font-size:14px}
 #bars12 span{text-align:right}
 #grid12{width:100%;border-radius:8px}
 #frame12{flex:1;min-width:100px;padding:0;accent-color:var(--mint)}
+
+#lab13 .bar{margin:12px 0}
+#chart13{width:100%;background:#061316;border-radius:12px}
