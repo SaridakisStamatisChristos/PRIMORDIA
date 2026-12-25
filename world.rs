@@ -1187,6 +1187,16 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(primordia13)]
+    if args[1] == "twin" {
+        twin13(args[2].parse().unwrap());
+        return;
+    }
+    #[cfg(primordia13)]
+    if args[1] == "breed" {
+        breed13(args[2].parse().unwrap(), args[3].parse().unwrap(), args[4].parse().unwrap());
+        return;
+    }
     #[cfg(arena12)]
     if args[1] == "arena" {
         arena12(args[2].parse().unwrap());
@@ -1571,3 +1581,7 @@ include!("relay.rs");
 
 #[cfg(any(arena12,target_arch="wasm32"))]
 include!("arena12.rs");
+
+// Build with --cfg arena12 --cfg primordia13. Twin contests reuse the Basin rounds.
+#[cfg(primordia13)]
+include!("select13.rs");

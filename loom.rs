@@ -8,7 +8,8 @@ const EXTRA: usize = 64 + N*36;
 impl Cell {
     fn tune(&self, mask:u32, k:usize) -> i32 {
         if mask & PROGRAM == 0 || (self.tag && mask & SILENT != 0)
-            || (k == 0 && mask & NO_GATE != 0) { return 0; }
+            || (k == 0 && mask & NO_GATE != 0)
+            || (mask & TWIN_MUTE != 0 && self.root == 2) { return 0; }
         self.dna.tuning[k] * self.mark / 64
     }
     fn activity(&self) -> u32 {
