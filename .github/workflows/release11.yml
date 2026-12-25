@@ -15,6 +15,11 @@ jobs:
           python3 stats12.py
           rustc --edition 2021 -O --cfg arena12 --test world.rs -o /tmp/tests
           /tmp/tests
-          npm install --no-save playwright-core
+          npm ci
           python3 -m http.server 8111 &
+          node worker-start.mjs
+          node browser.mjs
           node browser5.mjs
+          node verify12.mjs 16001 16002
+          python3 reproduce.py --panels v --seed 14001
+          python3 reproduce.py --panels x --seed 16001
