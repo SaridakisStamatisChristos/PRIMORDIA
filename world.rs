@@ -1188,6 +1188,16 @@ fn campaign(p: usize, k: u32) {
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     #[cfg(primordia14)]
+    if args[1] == "film" {
+        film14(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
+    #[cfg(primordia14)]
+    if args[1] == "sizes" {
+        sizes14(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
+    #[cfg(primordia14)]
     if args[1] == "trials" {
         trials14(args[2].parse().unwrap(), args[3].parse().unwrap());
         return;

@@ -179,3 +179,65 @@ fn builds_differ_only_in_polarity() {
     b.tuning[2]=0;
     assert_eq!((a.program,a.tuning),(b.program,b.tuning));
 }
+
+// Rebuild line 2 for one source and film the longest chain in one of its worlds.
+fn film14(seed:u32, world:usize) {
+    let (w,a,_)=donors13(seed).unwrap();
+    let mut rng=Dice(mix9(seed,1400).max(1));
+    let wild:Vec<_>=(0..DEMES).map(|_|sample13(&w,Some(a),&mut rng).unwrap()).collect();
+    let pop=evolve14(seed,2,&wild,200).unwrap();
+    let mut q=deme13(&pop[world%DEMES],mix9(seed ^ (world as u32) << 8,1440),RELAY);
+    // Site, group, bonds, cell for every tick.
+    let shot=|q:&World|q.cells.iter().enumerate().filter_map(|(i,c)|c.as_ref().map(|c|[i as u32,c.body,c.b as u32,c.id])).collect::<Vec<_>>();
+    let mut film=vec![shot(&q)];
+    while q.tick<2000 && q.alive>0 { q.step(); film.push(shot(&q)); }
+    let events=&q.obs.events;
+    let mut e=*events.iter().find(|e|e[3]==q.obs.depth).unwrap();
+    let mut chain=Vec::new();
+    loop {
+        let [split,tick,root,depth,x,y]=e;
+        let (before,after,grown)=(&film[split as usize-1],&film[split as usize],&film[tick as usize]);
+        // The parent is the group that held the first fragment's surviving cells.
+        let kin:Vec<_>=after.iter().filter(|c|c[1]==x).map(|c|c[3]).collect();
+        let parent=before.iter().find(|c|kin.contains(&c[3])).unwrap()[1];
+        let members:Vec<_>=before.iter().filter(|c|c[1]==parent).collect();
+        let intact=members.iter().all(|c|after.iter().any(|d|d[3]==c[3]));
+        let two=|f:&[[u32;4]]|f.iter().filter(|c|c[1]==x||c[1]==y).copied().collect::<Vec<_>>();
+        for f in [two(after),two(grown)] { assert!(f.iter().any(|c|c[1]==x) && f.iter().any(|c|c[1]==y)); }
+        chain.push(format!("{{\"split\":{split},\"parent\":{parent},\"depth\":{depth},\"tick\":{tick},\"family\":{root},\"pieces\":[{x},{y}],\"frames\":[{:?},{:?},{:?}],\"intact\":{intact}}}",
+            members,two(after),two(grown)));
+        if depth==1 {break}
+        e=*events.iter().find(|e|e[3]==depth-1 && (e[4]==parent||e[5]==parent)).expect("parent among the first two fragments");
+    }
+    chain.reverse();
+    println!("FILM{{\"seed\":{seed},\"mask\":{RELAY},\"note\":\"Evolved line 2, world {world}. Digest {}\",\"chain\":[{}]}}",digest(&q),chain.join(",").replace(' ',""));
+}
+
+// Post hoc audit. Size of the parent for every successful split in the chain assay worlds.
+fn sizes14(seed:u32, generations:u32) {
+    let Some((w,a,_))=donors13(seed) else {return};
+    let mut rng=Dice(mix9(seed,1400).max(1));
+    let wild:Vec<_>=(0..DEMES).map(|_|sample13(&w,Some(a),&mut rng).unwrap()).collect();
+    for line in 0..3 {
+        let Some(pop)=evolve14(seed,line,&wild,if line==2 {2*generations} else {generations}) else {continue};
+        for k in 0..64 {
+            let mut q=deme13(&pop[k%DEMES],mix9(seed ^ (k as u32) << 8,1440),RELAY);
+            let mut parent=std::collections::HashMap::new();
+            // Cycles by parent size 2, 3, 4-7, 8+, then cell-ticks and group-ticks of mature groups.
+            let mut t=[0u32;6];
+            let mut done=0;
+            while q.tick<2000 && q.alive>0 {
+                q.step();
+                for f in q.obs.pending.iter().filter(|f|f.tick==q.tick) {
+                    for p in &f.pieces {parent.insert(p.0,f.parent.size);}
+                }
+                for e in &q.obs.events[done..] {
+                    t[match parent[&e[4]] {2=>0,3=>1,4..=7=>2,_=>3}]+=1;
+                }
+                done=q.obs.events.len();
+                for (_,g) in &q.obs.prev { if g.size>=2 && g.age>=5 {t[4]+=g.size as u32; t[5]+=1;} }
+            }
+            println!("SIZE{seed},{line},{k},{},{}",t.map(|x|x.to_string()).join(","),digest(&q));
+        }
+    }
+}
