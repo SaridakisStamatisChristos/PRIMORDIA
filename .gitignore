@@ -1,0 +1,4 @@
+.campaign/
+node_modules/
+/world
+/tests

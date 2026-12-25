@@ -57,3 +57,9 @@ node verify12.mjs 16001 16096
 Use Bash for the comparison. PAIR and MISS lines give donor matches and unmatched sources. Modes 0–3 follow the four condition rows in order. Side 0 starts the pattern lineage on the left. A and B denote pattern and control ancestry. Each CSV row reports that round's splits, living cells, mature group-ticks, activity group-ticks, births, transferred cells and the pre-transfer fingerprint. Charts accumulate splits across rounds. The eighth transfer is recorded for completeness.
 
 [Native campaign](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51619702662) · [Full WebAssembly replay](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51620215281)
+
+`reproduce.py` reruns the main campaigns from 5.0 to 12.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
+
+## License
+
+[Apache License 2.0](LICENSE)
