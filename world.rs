@@ -1198,6 +1198,16 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(primordia16)]
+    if args[1] == "common" {
+        trials16(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap()));
+        return;
+    }
+    #[cfg(primordia16)]
+    if args[1] == "film16" {
+        film16(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
     #[cfg(primordia15)]
     if args[1] == "bodies" {
         trials15(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap()));
@@ -1632,3 +1642,6 @@ include!("select14.rs");
 
 #[cfg(primordia15)]
 include!("select15.rs");
+
+#[cfg(primordia16)]
+include!("select16.rs");
