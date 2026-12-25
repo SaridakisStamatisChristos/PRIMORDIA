@@ -5,6 +5,9 @@ const EVEN12: u32 = 1 << 28;
 // Twin interventions act on ancestry label 2 only. The rest of the world is untouched.
 const TWIN_CUT: u32 = 1 << 29;
 const TWIN_MUTE: u32 = 1 << 30;
+// Convex returns. A cell splitting effort evenly makes 6 units of each reserve,
+// a fully committed cell makes 24 of one. Pools count quarter units here. No cell is assigned a role.
+const TRADE: u32 = 1 << 31;
 fn supply12(i:usize, mask:u32, h:usize) -> (i32,i32) {
     if mask & PATCH12 != 0 {
         if (i%W/3+i/W/2)%2==0 {(6,0)} else {(0,6)}
@@ -53,19 +56,31 @@ impl Cell {
         self.mark = (self.mark * 15 + input) / 16;
         self.mem[1] = (self.mem[1] + self.mark * g[4] / 256).clamp(-64, 64);
     }
+    // Allocation between the two reserves, from -48 (all B) to 48 (all A).
+    fn effort(&self, mask: u32) -> i32 {
+        (self.dna.program[0] + self.mem[1] + self.mark / 2 + self.tune(mask,2)).clamp(-48, 48)
+    }
     fn provisions(&mut self, i: usize, mask: u32, t: &mut Tile) -> i32 {
         if mask & NO_PATH != 0 {
             return 0;
         }
         let h = habitat(i, mask);
-        let bias = (self.dna.program[0] + self.mem[1] + self.mark / 2 + self.tune(mask,2)).clamp(-48, 48);
-        let (ar,br)=supply12(i,mask,h);
-        let a = ((48 + bias) * ar / 96).min(t[0] / 40);
-        let b = ((48 - bias) * br / 96).min(t[1] / 2);
-        t[1] -= b * 2;
-        self.pool[0] = (self.pool[0] + a).min(36);
-        self.pool[1] = (self.pool[1] + b).min(36);
-        let used = self.pool[0].min(self.pool[1]).min(4);
+        let bias = self.effort(mask);
+        let (a, b) = if mask & TRADE != 0 {
+            let yields = |x: i32| x * x * 24 / 9216;
+            let b = yields(48 - bias).min(t[1] * 4);
+            t[1] -= (b + 3) / 4;
+            (yields(48 + bias).min(t[0] / 5), b)
+        } else {
+            let (ar,br)=supply12(i,mask,h);
+            let b = ((48 - bias) * br / 96).min(t[1] / 2);
+            t[1] -= b * 2;
+            (((48 + bias) * ar / 96).min(t[0] / 40), b)
+        };
+        let scale = if mask & TRADE != 0 { 4 } else { 1 };
+        self.pool[0] = (self.pool[0] + a).min(36 * scale);
+        self.pool[1] = (self.pool[1] + b).min(36 * scale);
+        let used = self.pool[0].min(self.pool[1]).min(4 * scale);
         self.pool[0] -= used;
         self.pool[1] -= used;
         used
