@@ -1,5 +1,11 @@
-import {step} from './engine.mjs'
-import {scan,mechanism} from './observe.mjs'
+// engine.mjs awaits its WASM at top level. With static imports the first message
+// can arrive before a listener exists and be lost, so load it behind the listener.
+let step,scan,mechanism
+const ready=Promise.all([import('./engine.mjs'),import('./observe.mjs')]).then(([engine,observe])=>{
+ step=engine.step
+ scan=observe.scan
+ mechanism=observe.mechanism
+})
 
 function simulate(s,n,tests){
  const start=s.births
@@ -19,7 +25,9 @@ function simulate(s,n,tests){
  }
  return {cells:s.cells.length,births:s.births-start,exposure}
 }
-self.onmessage=({data:{world,bit,ticks}})=>{
+self.onmessage=async({data:{world,bit,ticks}})=>{
+ // Rethrow outside the promise so a failed load still reaches worker.onerror.
+ try{await ready}catch(e){setTimeout(()=>{throw e});return}
  if(bit){
   const control=structuredClone(world)
   control.knockout=(control.knockout||0)|bit
