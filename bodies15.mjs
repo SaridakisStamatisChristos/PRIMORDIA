@@ -23,8 +23,8 @@ $('bodies').onclick=async()=>{
   <p>Sharing helped after correction (p = 0.004). Specialists passed 10% of groups in 6 of 16 sources.</p>
   <h3>Bodies, not pairs</h3><p>Parents now need at least four cells, and two pieces of two or more must regrow. The best lineage made 10 cycles. The goal of 20 is still open.</p>
   <button class="primary" id="film15">Watch the 10 cycles</button>
-  <p>Bred lines still lost to random ones in a shared basin.</p>
-  <p><a download href="garden15.csv">Specialist data</a> · <a download href="chains15.csv">Chains</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods and limits</a></p></div>`
+  <p>Bred lines still lost to random ones in a shared basin. In 16.0, lines bred in company won.</p>
+  <p><a download href="garden15.csv">Specialist data</a> · <a download href="chains15.csv">Chains</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA/blob/main/BODIES.md">Methods and limits</a></p></div>`
   const ctx=$('roles15').getContext('2d'),k=30
   let i=0
   function render(){
