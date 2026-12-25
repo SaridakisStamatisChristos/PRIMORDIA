@@ -1,7 +1,8 @@
 name: Basin verification
 on:
   push:
-    branches: [feature/primordia-12, main]
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -13,8 +14,11 @@ jobs:
           python3 stats11.py
           python3 stats11.py --fresh
           python3 stats12.py
+          python3 stats13.py
           rustc --edition 2021 -O --cfg arena12 --test world.rs -o /tmp/tests
           /tmp/tests
+          rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --test world.rs -o /tmp/tests13
+          /tmp/tests13
           npm ci
           python3 -m http.server 8111 &
           node worker-start.mjs
@@ -23,3 +27,5 @@ jobs:
           node verify12.mjs 16001 16002
           python3 reproduce.py --panels v --seed 14001
           python3 reproduce.py --panels x --seed 16001
+          python3 reproduce.py --panels y --seed 17005
+          python3 reproduce.py --panels z --seed 19003

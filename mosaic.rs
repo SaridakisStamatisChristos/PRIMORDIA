@@ -2,6 +2,9 @@
 // reads a lineage label. Disabling an effect retains its mutation draws.
 const PATCH12: u32 = 1 << 27;
 const EVEN12: u32 = 1 << 28;
+// Twin interventions act on ancestry label 2 only. The rest of the world is untouched.
+const TWIN_CUT: u32 = 1 << 29;
+const TWIN_MUTE: u32 = 1 << 30;
 fn supply12(i:usize, mask:u32, h:usize) -> (i32,i32) {
     if mask & PATCH12 != 0 {
         if (i%W/3+i/W/2)%2==0 {(6,0)} else {(0,6)}
@@ -93,6 +96,9 @@ impl World {
                 }
                 let j = near(i, d);
                 let b = self.cells[j].as_ref().unwrap();
+                if self.mask & TWIN_CUT != 0 && (a.root == 2 || b.root == 2) {
+                    continue;
+                }
                 let valve = |c: &Cell| (c.dna.program[1] + c.mem[3] + c.tune(self.mask,1)).clamp(0, 64);
                 let conduct = valve(a).min(valve(b));
                 for k in 0..2 {

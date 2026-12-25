@@ -1,64 +1,96 @@
-# PRIMORDIA 12.0 · Basin
+# PRIMORDIA 13.0 · Lineage
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Experiment plan](PLAN12.md) · [Round data](basin12.csv) · [Donors](donors12.csv) · [Relay and earlier work](RELAY.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Frozen plan](PLAN13.md) · [Basin 12.0 and earlier](BASIN12.md)
 
-**Control lineages produced more successful group splits in both landscapes with pool exchange enabled.** In patchy basins the controls averaged 117.2 splits against 60.8 for descendants of groups that had shown division of labor. Changing the resource layout did not significantly change this gap.
+**Groups can evolve to reproduce better as groups.** After 100 generations of artificial selection between demes, selected lines completed 266 split-and-regrowth cycles per deme against 39 in random controls. The gain appeared in all 31 sources and held in new environments and in direct competition. **Division of labor did not drive it.** Blocking resource exchange made no detectable difference, and no world reached 20 consecutive cycles.
 
-## Explore the results
+| Milestone | Frozen criterion | Result |
+|---|---|---|
+| M4 · Persistence | A world with 20 consecutive cycles | **Not met.** Best 16 across 124 selected worlds, with every split in that chain loss-free. The archived record remains 19 |
+| M5 · Specialized function | Exchange or mark responses help in same-genome contests | **Not met** |
+| M6 · Collective advantage | Selected lineages win duels on splits and final cells | **Met**, with limits below |
+| M7 · Response to selection | Selected beats random after 100 generations | **Met** |
 
-Open **12.0 results** to switch between successful splits and living cells. Expand **Replay a contest** to choose a source and starting position. A worker reconstructs the source, runs the competition and checks eight fingerprints before playback. Mint and gold identify ancestry throughout the replay. A control can develop division of labor later.
+Open **13.0 results** on the site for the generation chart.
 
-Try seed 16001 in the patchy landscape. The pattern lineage survives alone in both starting positions. Across all 186 patchy contests with exchange, that happened 60 times. Only the control survived 105 times, both survived 14 times and neither survived seven times. These descriptive counts include both positions for each source.
+## Selection between groups
 
-The four Basin options in the main condition picker start free-running worlds. The paired contests and serial transfers run separately in the results panel.
+32 fresh sources, 31 with a donor. Each line has 16 demes. A deme starts from four reset cells whose genomes come from one mature group and lives 600 ticks alone. In the selected line the four demes with the most successful splits found the next 16. In the random line four eligible demes are drawn at random. Only genomes pass between generations. Cells never read the score.
 
-## What changed
+| Generation | 1 | 11 | 21 | 41 | 61 | 81 | 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Selected, cycles per deme | 28.8 | 91.7 | 143.8 | 197.1 | 227.4 | 247.4 | 263.1 |
+| Random | 28.8 | 28.1 | 33.8 | 34.5 | 34.8 | 37.8 | 39.2 |
 
-- **Direct competition.** We searched 96 new source worlds for the first Relay pair from tick 24,000. The pattern donor had separate exporters and dividers. Its control had no recorded pattern. We matched by group size, age band and region. Seeds 16023, 16071 and 16085 yielded no match by tick 80,000. We reset the cells, retained genomes and put both lineages in one basin, swapping starting sides in a second run.
-- **Complementary resources.** Cells can convert paired resources. Even sites offer uptake coefficients (3,3). Alternating 3 × 2 patches offer (6,0) or (0,6). Total nominal supply is equal across layouts. Local availability, uptake bias and integer rounding affect realized intake. We repeated each layout with pool exchange blocked. Other energy and carbon pathways remain available.
-- **Serial transfers.** Every 400 ticks, up to six groups of at least two cells and age five are sampled uniformly without replacement, including mixed groups. Cells retain their locations, internal state, bonds and genomes in fresh basins. The census and activity history restart. Extinct populations stay extinct.
-- **Selection over generations.** Descendants mutate and compete through eight rounds. Group eligibility creates a bottleneck favoring persistence as a group. No fitness score, cooperation bonus or preference for the activity pattern affects admission, metabolism or reproduction.
+| Test | n | First | Second | Difference | Raw p | Holm p |
+|---|---:|---:|---:|---:|---:|---:|
+| Garden cycles per deme, selected v random | 31 | 266.27 | 38.907 | 227.36 | 9.3132e-10 | 5.5879e-09 |
+| Duel splits, selected v random | 31 | 726.23 | 59.637 | 666.59 | 1.5832e-08 | 4.7497e-08 |
+| Duel final cells, selected v random | 31 | 139.51 | 57.508 | 82 | 0.0031271 | 0.0062541 |
+| Longest chain, selected v random | 31 | 11.71 | 6.4516 | 5.2581 | 1.8626e-09 | 9.3132e-09 |
+| Longest loss-free chain, selected v random | 31 | 11.065 | 4.6129 | 6.4516 | 1.8626e-09 | 9.3132e-09 |
+| Selected garden cycles per deme, exchange on v off | 31 | 266.27 | 265.95 | 0.31552 | 0.3613 | 0.3613 |
 
-## Results
+Six planned two-sided exact sign-flip tests share one Holm correction at 5%. Garden, duel and chain environments were never used during selection. Duels run eight Basin rounds with uniform transfers and no score.
 
-93 matched sources × four conditions × two starting positions = 744 contests and 5,952 round records. The table shows means per contest. Differences are pattern minus control. Successful splits require two or more surviving fragments that grow and contain young cells. We credit the single-ancestry parent. Mixed parents receive no split credit, although their cells contribute to final abundance. Final cells are counted before the last transfer.
+### What changed
 
-| Endpoint | Condition | Pattern | Control | Difference | Raw p | Holm p |
-|---|---|---:|---:|---:|---:|---:|
-| Splits | Even | 65.022 | 109.33 | -44.306 | 0.0034879 | 0.034879 |
-| Splits | Patchy | 60.817 | 117.24 | -56.419 | 0.00021754 | 0.0026105 |
-| Splits | Even blocked | 68.204 | 104.36 | -36.156 | 0.024866 | 0.19893 |
-| Splits | Patchy blocked | 74.398 | 105.84 | -31.446 | 0.053022 | 0.37115 |
-| Splits | Patch effect | — | — | -12.113 | 0.34163 | 1 |
-| Splits | Interaction | — | — | -16.823 | 0.31555 | 1 |
-| Final cells | Even | 85.065 | 128.28 | -43.22 | 0.013371 | 0.12034 |
-| Final cells | Patchy | 77.188 | 127.16 | -49.973 | 0.0029022 | 0.031924 |
-| Final cells | Even blocked | 99.376 | 110.03 | -10.656 | 0.54678 | 1 |
-| Final cells | Patchy blocked | 97.091 | 106.92 | -9.828 | 0.57784 | 1 |
-| Final cells | Patch effect | — | — | -6.7527 | 0.72834 | 1 |
-| Final cells | Interaction | — | — | -7.5806 | 0.72069 | 1 |
+These comparisons are descriptive. They were not planned tests.
 
-We averaged both positions within each source before applying two-sided exact sign flips. This assumes independent sources and sign symmetry under the null. The 12 planned tests share one Holm correction at 5%. Patch effect compares the lineage difference on patchy versus even terrain with exchange enabled. Interaction subtracts the same contrast with exchange blocked.
+- Selected demes made 21% more births than random demes but 107 cycles per 1,000 births instead of 19. Final cell counts were 9% higher. More cells alone do not explain the gain.
+- 93% of selected cycles were loss-free, against 46% in random lines and 38% in ancestors. Selected groups divide without losing members.
+- The energy response of bonds became strongly negative (mean −27, random +5). Bonds weaken when cells are well fed, so groups tend to split when they can afford to regrow. The respiration gene also fell.
+- Exporter and divider roles became rarer, from 148 pattern ticks per deme in random lines to 97.
+- Median realized heritability was 0.046 over the whole experiment. The response slows as lines improve.
 
-**Interpretation.** Relay showed that the tendency to recreate the pattern can travel through a genome. Basin found no competitive advantage for those donor lineages. Differences between donor genomes, founder sampling, drift and the group bottleneck could contribute. The experiment does not isolate a causal cost of cooperation or separate group selection from cell selection. The two interaction tests provide no clear evidence that pool exchange changed the effect of patchiness.
+## Twins
+
+96 fresh sources, 92 with a donor. Both sides start with identical genomes. Only one lineage is treated, on patchy terrain, for eight rounds. This removes the genome differences that limited [Basin](BASIN12.md).
+
+| Test | n | First | Second | Difference | Raw p | Holm p |
+|---|---:|---:|---:|---:|---:|---:|
+| Exchange cut, splits | 92 | 80.957 | 91.951 | -10.995 | 0.26643 | 1 |
+| Mark responses muted, splits | 92 | 93.598 | 74.777 | 18.821 | 0.054117 | 0.3247 |
+| Pattern minus control genomes, splits | 92 | — | — | -10.495 | 0.4315 | 1 |
+| Exchange cut, final cells | 92 | 93.957 | 101.22 | -7.2663 | 0.55736 | 1 |
+| Mark responses muted, final cells | 92 | 108.16 | 91.837 | 16.321 | 0.24772 | 1 |
+| Pattern minus control genomes, final cells | 92 | — | — | -17.353 | 0.28032 | 1 |
+
+Uncorrected checks:
+
+| Test | n | First | Second | Difference | Raw p | Holm p |
+|---|---:|---:|---:|---:|---:|---:|
+| Sham, splits | 92 | 77.217 | 77.217 | 0 | 1 | — |
+| Exchange cut, control genomes, splits | 92 | 86.924 | 87.424 | -0.5 | 0.96404 | — |
+| Sham, final cells | 92 | 98.565 | 98.565 | 0 | 1 | — |
+| Exchange cut, control genomes, final cells | 92 | 104.78 | 94.696 | 10.087 | 0.43072 | — |
+
+Neither exchange nor the mark responses gave a detectable advantage. Sham differences are exactly zero by construction, because swapping sides mirrors the labels. That confirms the labels are neutral. A nonsignificant difference does not establish equivalence.
+
+## Limits
+
+- M7 is a response to artificial selection between isolated demes. It does not show that this selection arises on its own in an open world.
+- The duels show that selected lineages beat drifting ones. They do not separate the group contribution from improvements in individual cells. Repeating them with bonds disabled would.
+- Splits, the selected score, are also one duel endpoint. Final cells are the more independent evidence.
+- M4 was tested with four 40,000-tick worlds per line. An excluded pilot world reached 19. Score rewards many cycles, not long chains.
 
 ## Reproduce
 
 ```sh
-rustc --edition 2021 -O --cfg arena12 --test world.rs -o /tmp/tests12
-/tmp/tests12
-rustc --edition 2021 -O --cfg arena12 world.rs -o /tmp/world12
-for seed in $(seq 16001 16096); do /tmp/world12 arena "$seed"; done > /tmp/basin12.log
-sed -n 's/^ARENA//p' /tmp/basin12.log | diff -u <(tail -n +2 basin12.csv) -
-python3 stats12.py
-node verify12.mjs 16001 16096
+rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --test world.rs -o /tmp/tests13
+/tmp/tests13
+python3 stats13.py
+python3 reproduce.py --panels y --jobs 4
+python3 reproduce.py --panels z --jobs 4
 ```
 
-Use Bash for the comparison. PAIR and MISS lines give donor matches and unmatched sources. Modes 0–3 follow the four condition rows in order. Side 0 starts the pattern lineage on the left. A and B denote pattern and control ancestry. Each CSV row reports that round's splits, living cells, mature group-ticks, activity group-ticks, births, transferred cells and the pre-transfer fingerprint. Charts accumulate splits across rounds. The eighth transfer is recorded for completeness.
+Panel y reruns the twins, a few seconds per source. Panel z reruns the selection experiment, about a minute per source. [export13.py](export13.py) names every column.
 
-[Native campaign](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51619702662) · [Full WebAssembly replay](https://github.com/SaridakisStamatisChristos/PRIMORDIA/actions/runs/51620215281)
+**Data.** [Donors](donors13.csv) · [Twins](twins13.csv) · [Generations](lines13.csv) · [Duels](duels13.csv) · [Garden](garden13.csv) · [Chains](chains13.csv) · [Gene sums](genes13.csv). In the selection files, line 0 is the ancestor, 1 random and 2 selected, except in lines13.csv, where 0 is random and 1 selected. In duels A is selected and B random. In twins A is untreated and B treated.
 
-`reproduce.py` reruns the main campaigns from 5.0 to 12.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
+The experiments run natively. The browser engine is unchanged from 12.0 and cannot replay them yet.
+
+`reproduce.py` reruns the main campaigns from 5.0 to 13.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
 
 ## License
 

@@ -1,7 +1,8 @@
 """Rerun the published campaigns in parallel, resuming at world boundaries.
 
 Panels: A 4.0, B-I 5.0, J-O 6.0, P-R 6.1, S-X 7.0, 0-7 8.0, a-l 9.0,
-m-t 10.0, u 11.0 pilot, v 11.0 initial, w 11.0 repeat, x 12.0.
+m-t 10.0, u 11.0 pilot, v 11.0 initial, w 11.0 repeat, x 12.0,
+y 13.0 twins, z 13.0 selection.
 """
 import argparse
 import csv
@@ -12,9 +13,11 @@ import shutil
 import subprocess
 import sys
 
+from export13 import split
+
 ROOT = Path(__file__).resolve().parent
 SOURCES = ['baseline.mjs','core.wasm','engine.mjs','multicell.mjs','evolution.mjs',
-           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','arena12.rs','fitness11.py','rust-toolchain.toml',
+           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','arena12.rs','select13.rs','export13.py','donors13.csv','twins13.csv','lines13.csv','duels13.csv','garden13.csv','chains13.csv','genes13.csv','fitness11.py','rust-toolchain.toml',
            'pulse.csv','loom.csv','relay.csv','confirmation11.csv','replication11.csv','donors12.csv','basin12.csv','shoal.csv','confirm.csv','mosaic.csv','extended.csv','estuary.csv','reference.csv','campaign.csv']
 
 # Source worlds per campaign that writes several rows for each seed.
@@ -41,6 +44,8 @@ def build(cache, panels):
     exe = {'world': rustc(cache / 'world')}
     if 'x' in panels:
         exe['arena'] = rustc(cache / 'arena','--cfg','arena12')
+    if 'y' in panels or 'z' in panels:
+        exe['select'] = rustc(cache / 'select','--cfg','arena12','--cfg','primordia13')
     if 'v' in panels or 'w' in panels:
         # fitness11.py adds the clone arm and reproduction counts to a private copy.
         copy = cache / 'relay-source'
@@ -67,7 +72,7 @@ def clean(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX01234567abcdefghijklmnopqrstuvwx')
+    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX01234567abcdefghijklmnopqrstuvwxyz')
     parser.add_argument('--seed', type=int)
     args = parser.parse_args()
     version = hashlib.sha256()
@@ -134,6 +139,13 @@ def main():
                 _, tick, pattern, _ = donor.split(',')
                 expected = '\n'.join([donor,*rounds[seed]]) if int(pattern) else f'MISS{seed},{tick}'
                 tasks.append(('x',seed,[binaries['arena'],'arena',str(seed)],expected))
+    if 'y' in args.panels or 'z' in args.panels:
+        tables = {name: rows_by_seed(name+'.csv') for name in split('',True)}
+        for seed in tables['donors13']:
+            panel = 'y' if seed < 18000 else 'z'
+            if panel in args.panels and (args.seed is None or seed == args.seed):
+                command = [binaries['select'],*(['twin',str(seed)] if panel == 'y' else ['breed',str(seed),'100','600'])]
+                tasks.append((panel,seed,command,'\n'.join(row for t in tables.values() for row in t.get(seed,[]))))
     if not tasks:
         parser.error('No matching worlds')
 
@@ -142,7 +154,11 @@ def main():
         record = cache / f'{panel}-{seed}.csv'
         if record.exists() and record.read_text().strip() == expected:
             return True
-        actual = clean(subprocess.check_output(command,cwd=ROOT,text=True).strip())
+        actual = subprocess.check_output(command,cwd=ROOT,text=True).strip()
+        if panel not in 'yz':
+            actual = clean(actual)
+        if panel in 'yz':
+            actual = '\n'.join(row for rows in split(actual,panel == 'y').values() for row in rows)
         tmp = record.with_suffix('.tmp')
         tmp.write_text(actual+'\n')
         tmp.replace(record)

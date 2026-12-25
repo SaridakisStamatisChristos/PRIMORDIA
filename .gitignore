@@ -2,3 +2,4 @@
 node_modules/
 /world
 /tests
+__pycache__/
