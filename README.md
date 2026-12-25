@@ -1,101 +1,103 @@
-# PRIMORDIA 14.0 · Threshold
+# PRIMORDIA 15.0 · Bodies
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Watch 25 cycles](https://saridakisstamatischristos.github.io/PRIMORDIA/?chain14=1) · [Frozen plan](PLAN14.md) · [Lineage 13.0 and earlier](LINEAGE.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Watch a body lineage](https://saridakisstamatischristos.github.io/PRIMORDIA/?chain15=1) · [Frozen plan](PLAN15.md) · [Threshold 14.0 and earlier](THRESHOLD.md)
 
-**A lineage passed 20 consecutive cycles for the first time.** Eight worlds in six of 19 sources crossed the threshold set in 5.0. The longest chain reached 25, and no split in any of the eight chains lost a cell. **The groups are tiny.** In the 25-cycle chain every parent has two cells, which separate and each regrow a partner.
+**Specialized cells evolved from scratch, and their groups depend on them.** In a world where one cell cannot do two jobs well, 100 generations of selection for body cycles raised groups holding both specialists from 0.1% to about 12%. Exchange between cells then gave 19% more cycles. It happened in 6 of 16 sources. **Long chains of real bodies are still out of reach.** The best has 10 cycles, not 20.
 
 | Milestone | Frozen criterion | Result |
 |---|---|---|
-| M4 · Persistence | An unseen world with 20 consecutive cycles | **Met** in 8 of 1,216 worlds bred for chain depth, 0 of 2,432 others |
-| M5 · Specialized function | Evolved lines depend on exchange and at least 10% of groups are divided | **Not met.** 0.15% of groups divided |
-| M6 · Group-level advantage | Selected lines win undisturbed contests, and need bonds to do so | **Not met** |
-| M7 · Response to selection | Met in [13.0](LINEAGE.md) | Seen again here for chain length |
+| M4 · Persistence of bodies | 20 consecutive body cycles in an unseen world | **Not met.** Best 10. The original rule was passed in [14.0](THRESHOLD.md) with two-cell groups |
+| M5 · Specialized function | Exchange helps lines evolved from scratch, and at least 10% of their groups are divided | **Met**, narrowly on the second part (11.6%) |
+| M6 · Group-level advantage | Bred lines win under fast drainage, and need bonds to do so | **Not met.** Bred lines lose |
+| M7 · Response to selection | Met in [13.0](LINEAGE.md) | Seen again. Bred lines made more body cycles than random ones in 16 of 16 sources |
 
-Open **14.0 results** on the site to compare sources and replay the 25 cycles.
+Open **15.0 results** on the site to watch evolved specialists and the 10-cycle lineage.
+
+## The body rule
+
+A cycle now counts only if the parent has at least four cells and at least two fragments of two or more cells both regrow. Any other split ends the chain. The rule changes what is recorded and never what cells do.
 
 ## Planned tests
 
-20 fresh sources, 19 with a donor. One value per source, two-sided exact sign flips, one Holm family of eight at 5%.
+16 fresh sources, all with a donor. One value per source, two-sided exact sign flips, one Holm family of eight at 5%.
 
 | Test | n | First | Second | Difference | Sources up | Raw p | Holm p |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Longest chain, depth line v random | 19 | 17.526 | 6.4211 | 11.105 | 19 | 3.8147e-06 | 3.0518e-05 |
-| Longest chain, depth line v split line | 19 | 17.526 | 13.263 | 4.2632 | 17 | 0.00039291 | 0.0019646 |
-| Rivals with bonds, cells | 19 | 98.655 | 87.702 | 10.953 | 13 | 0.68244 | 1 |
-| Rivals without bonds, cells | 19 | 97.028 | 77.998 | 19.03 | 11 | 0.54073 | 1 |
-| Bonds change the advantage, cells | 19 | 10.953 | 19.03 | -8.0771 | 6 | 0.64888 | 1 |
-| Evolved line reactions per deme, exchange on v off | 19 | 8.4766e+05 | 8.2151e+05 | 26148 | 18 | 7.6294e-06 | 4.5776e-05 |
-| Divided groups %, exchange open v blocked | 19 | 4.2353 | 0.015263 | 4.22 | 13 | 0.011108 | 0.044434 |
-| Seeded line reactions per deme, exchange on v off | 19 | 7.9023e+05 | 7.2164e+05 | 68595 | 19 | 3.8147e-06 | 3.0518e-05 |
+| Longest body chain, body line v random | 16 | 7.812 | 4.812 | 3 | 15 | 6.104e-05 | 0.0004272 |
+| Longest body chain, body line v original-rule line | 16 | 7.812 | 4.375 | 3.438 | 15 | 9.155e-05 | 0.0005493 |
+| Body cycles per world, body line v original-rule line | 16 | 139 | 22.1 | 116.9 | 16 | 3.052e-05 | 0.0002441 |
+| Rivals, fast drainage with bonds, cells | 16 | 62.52 | 114.7 | -52.22 | 3 | 0.0217 | 0.0217 |
+| Fast drainage, advantage with bonds v without | 16 | -52.22 | -107.3 | 55.12 | 11 | 0.01004 | 0.02008 |
+| Standard drainage, advantage with bonds v without | 16 | -59.13 | -118.4 | 59.27 | 15 | 0.0006104 | 0.002441 |
+| Trade-off body cycles per deme, exchange on v off | 16 | 57.59 | 48.43 | 9.158 | 12 | 0.001221 | 0.003662 |
+| Divided groups %, exchange open v blocked | 16 | 36.3 | 1.049 | 35.25 | 15 | 9.155e-05 | 0.0005493 |
 
-## M4 · Twenty cycles
+## M5 · Specialists
 
-Line 2 was bred for 200 generations on the summed chain depth of its successful splits. It was then tested in 64 new worlds of 2,000 ticks per source. Rules and criterion are unchanged since 5.0.
+The trade-off world is the one from 14.0. An even split of effort makes 6 quarter units of each reserve per tick, full commitment makes 24 of one. A group is divided when it holds a cell committed to each. The score counts body cycles and never mentions roles or exchange.
 
-| Line | Mean longest chain | Best | Best loss-free | Worlds at 20+ | Loss-free 20+ | Sources at 20+ |
-|---|---:|---:|---:|---:|---:|---:|
-| Random | 6.421 | 12 | 11 | 0/1216 | 0/1216 | 0/19 |
-| Splits | 13.26 | 17 | 17 | 0/1216 | 0/1216 | 0/19 |
-| Chain depth | 17.53 | 25 | 25 | 8/1216 | 8/1216 | 6/19 |
-
-### What the chains are made of
-
-This audit was added after the replay showed two-cell groups. It was not planned. It covers every successful split in all 3,648 chain worlds ([data](sizes14.csv)).
-
-| Line | Parents of 2 cells | 3 | 4–7 | 8+ | Mean mature group |
-|---|---:|---:|---:|---:|---:|
-| Random | 5.8% | 19.4% | 47.9% | 26.9% | 4.29 |
-| Splits | 39.0% | 29.5% | 28.7% | 2.7% | 2.53 |
-| Chain depth | 61.2% | 19.9% | 17.5% | 1.4% | 2.40 |
-
-Selection found the shortest life cycle available: two cells, then two single cells, then two pairs. That is a repeatable collective cycle with a single-cell stage. It is also the simplest one the criterion allows, because single cells count as fragments. It does not show large or complex bodies that persist.
-
-## M6 · Is the advantage collective?
-
-The [13.0 duels](LINEAGE.md) moved whole groups between rounds, which may itself reward splitting. Here the selected and random lines share one basin for 3,000 ticks with no transfers, with bonds and without. Selected lines were not reliably better in either case, and bonds did not change the difference. Results varied widely between sources. The 13.0 advantage therefore holds under group transfers, not in general.
-
-## M5 · A world that rewards specialists
-
-One cell cannot do both jobs well here. An even split of effort makes 6 quarter units of each reserve per tick, full commitment makes 24 of one.
-
-| Trade-off line | Reactions per deme, exchange on | Off | Births | Divided groups % |
+| Trade-off line | Body cycles per deme, exchange on | Off | Divided groups % | Sources at 10%+ |
 |---|---:|---:|---:|---:|
-| Evolved from scratch | 847,658 | 821,511 | 1,696 | 0.15 |
-| Seeded | 790,232 | 721,637 | 1,505 | 4.24 |
-| Seeded, exchange blocked | 855,667 | 845,787 | 1,445 | 0.02 |
-| Hand-built generalist | 597,133 | 557,436 | 1,316 | 0.20 |
-| Hand-built specialist | 627,129 | 328,271 | 1,561 | 54.66 |
+| Evolved from scratch | 57.6 | 48.4 | 11.57 | 6/16 |
+| Seeded | 60.8 | 44.2 | 36.30 | 12/16 |
+| Seeded, exchange blocked | 55.3 | 55.3 | 1.05 | 0/16 |
 
-- **The physics rewards it.** Hand-built specialists made 5% more reactions and 19% more births than matched generalists, and lost almost half their reactions without exchange.
-- **It did not evolve.** Lines bred from scratch for yield used exchange slightly (3% more reactions) but almost no group held both specialists.
-- **It was rarely kept.** Both planned retention tests passed, but the 4.2% average comes mostly from one source, 20010, where 69% of groups stayed divided. Across all seeded demes the share fell from 27.5% to 3.9%. Evolved generalists out-produced the hand-built specialists.
+- **It evolved.** Divided groups in the unseeded line rose from 0.1% at the start to 2% at generation 20 and 14% in the last generation, with swings between generations.
+- **It works through exchange.** In the six sources above 10%, groups made 69 cycles per deme with exchange and 51 without. In the other ten the figures were 51 and 47. This split was not planned.
+- **It is kept.** Lines seeded with hand-built specialists dipped to 8% divided and recovered to 33–36%. With exchange blocked during breeding, specialists vanished in every source.
+- **It is not shown to be better.** Lines bred with exchange blocked reached 55 cycles per deme by other means, against 61 for seeded lines (unplanned comparison, p = 0.18).
+
+In 14.0 the same world was scored on metabolic yield under the original rule, and only 0.15% of groups were divided. Rewarding larger bodies made the difference possible. Both the score and the rule changed, so we cannot say which mattered more.
+
+## M4 · Longer chains
+
+| Line | Mean longest body chain | Best | Worlds at 20+ | Body cycles per world | Splits that qualify | Of those, both halves regrow | Mean mature group |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Random | 4.812 | 7 | 0/1024 | 52.1 | 22.3% | 20.3% | 4.55 |
+| Original rule | 4.375 | 7 | 0/1024 | 22.1 | 3.1% | 28.2% | 2.34 |
+| Body rule | 7.812 | 10 | 0/1024 | 139.0 | 33.8% | 30.5% | 4.06 |
+
+Compared with breeding under the original rule, breeding for body cycles made six times more of them and kept groups near four cells instead of two. Chains still break early:
+
+| How chains end | Body split | Shed single cells | Other split | Merged | Died |
+|---|---:|---:|---:|---:|---:|
+| Random | 33.9% | 55.0% | 0.1% | 0.5% | 10.6% |
+| Original rule | 24.5% | 64.1% | 0.5% | 0.1% | 10.9% |
+| Body rule | 39.2% | 49.5% | 0.1% | 0.2% | 11.1% |
+
+Half of all chains end when a body sheds single cells. Of the clean splits, fewer than a third regrow both halves. Reaching 20 needs bodies that hold together between divisions.
+
+## M6 · Bred lines lose
+
+Under fast drainage, lines bred for body cycles averaged 63 cells against 115 for random lines. Without bonds they lost by more, under both drainage regimes. Bonds therefore help the bred lines, but not enough to repay the cost of breeding for cycles. Isolated demes reward dividing on schedule. A shared basin rewards holding space.
 
 ## Limits
 
-- M4 and M7 come from artificial selection between isolated demes. Nothing here shows that such selection arises in an open world.
-- The score rewarded deep chains directly. Passing worlds are still rare, 0.7% of line 2.
-- Pilot sources 18002–18005 shaped the scores and the trade-off world and are excluded. The plan recorded that M5 was expected to fail.
+- M5 is one evolved trade-off, under artificial selection between isolated demes. The 10% bar was passed on average, by 6 of 16 sources.
+- Specialists differ in how they allocate effort at a given moment. Whether a cell keeps its role for life was not measured.
+- One of the 16 unseeded trade-off lines made no body cycles in the garden. It counts as zero.
 - A nonsignificant difference does not establish equivalence.
 
 ## Reproduce
 
 ```sh
-rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --test world.rs -o /tmp/tests14
-/tmp/tests14
-python3 stats14.py
-python3 reproduce.py --panels 8 --jobs 4
-rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 world.rs -o /tmp/world14
-/tmp/world14 film 20014 60 | sed -n 's/^FILM//p' | cmp - chain14.json
-/tmp/world14 sizes 20014 100 | grep '^SIZE'
+FLAGS="--cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15"
+rustc --edition 2021 -O $FLAGS --test world.rs -o /tmp/tests15
+/tmp/tests15
+python3 stats15.py
+python3 reproduce.py --panels 9 --jobs 4
+rustc --edition 2021 -O $FLAGS world.rs -o /tmp/world15
+/tmp/world15 roles15 21014 | sed -n 's/^ROLES//p' | cmp - roles15.json
+/tmp/world15 film15 21007 45 | sed -n 's/^FILM//p' | cmp - chain15.json
 ```
 
-Each source takes about seven minutes on one core. [export14.py](export14.py) names every column.
+Each source takes about ten minutes on one core. [export15.py](export15.py) names every column.
 
-**Data.** [Donors](donors14.csv) · [Generations](lines14.csv) · [Chains](chains14.csv) · [Rivals](rivals14.csv) · [Garden](garden14.csv) · [Parent sizes](sizes14.csv) · [Filmed chain](chain14.json). Lines are 0 random, 1 splits, 2 chain depth, 3 evolved for yield, 4 seeded with specialists, 5 seeded with exchange blocked, 6 hand-built generalist and 7 hand-built specialist.
+**Data.** [Donors](donors15.csv) · [Generations](lines15.csv) · [Chains](chains15.csv) · [Rivals](rivals15.csv) · [Garden](garden15.csv) · [Filmed specialists](roles15.json) · [Filmed lineage](chain15.json). Lines are 0 random, 1 original rule, 2 body rule, 3 trade-off world from scratch, 4 seeded with specialists and 5 seeded with exchange blocked.
 
-The experiments run natively. The browser replays the filmed chain from recorded frames, and its live engine is unchanged from 12.0.
+The experiments run natively. The browser replays recorded frames, and its live engine is unchanged from 12.0.
 
-`reproduce.py` reruns the main campaigns from 5.0 to 14.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
+`reproduce.py` reruns the main campaigns from 5.0 to 15.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
 
 ## License
 

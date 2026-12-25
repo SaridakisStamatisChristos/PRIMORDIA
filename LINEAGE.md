@@ -2,7 +2,7 @@
 
 [Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Frozen plan](PLAN13.md) · [Basin 12.0 and earlier](BASIN12.md) · [Current version](README.md)
 
-> **Later finding.** [Threshold 14.0](README.md) measured group sizes in new lines bred the same way. Selection for splits shrinks groups, and most cycles come from parents of two or three cells. The duel advantage below also did not hold in an undisturbed basin without group transfers. Read M6 as an advantage under that transfer scheme.
+> **Later finding.** [Threshold 14.0](THRESHOLD.md) measured group sizes in new lines bred the same way. Selection for splits shrinks groups, and most cycles come from parents of two or three cells. The duel advantage below also did not hold in an undisturbed basin without group transfers. Read M6 as an advantage under that transfer scheme.
 
 **Groups can evolve to reproduce better as groups.** After 100 generations of artificial selection between demes, selected lines completed 266 split-and-regrowth cycles per deme against 39 in random controls. The gain appeared in all 31 sources and held in new environments and in direct competition. **Division of labor did not drive it.** Blocking resource exchange made no detectable difference, and no world reached 20 consecutive cycles.
 

@@ -81,3 +81,11 @@ dialog p{font-size:14px}
 
 #chart14{width:100%;background:#061316;border-radius:12px}
 #lab14 h3{margin:18px 0 0;font-size:15px}
+
+#roles15{width:100%;border-radius:12px}
+#lab15 .bar{margin:12px 0}
+#frame15{flex:1;min-width:0}
+#lab15 h3{margin:18px 0 0;font-size:15px}
+.legend15{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0;color:#7d9ba1}
+.legend15 span:first-child{color:var(--mint)}
+.legend15 span:nth-child(2){color:#ffbd70}
