@@ -94,3 +94,6 @@ dialog p{font-size:14px}
 #lab16 .bar{margin:12px 0}
 #frame16{flex:1;min-width:0}
 #lab16 h3{margin:18px 0 0;font-size:15px}
+
+#chart17{width:100%;background:#061316;border-radius:12px}
+#lab17 h3{margin:18px 0 0;font-size:15px}

@@ -18,6 +18,7 @@ jobs:
           python3 stats14.py
           python3 stats15.py
           python3 stats16.py
+          python3 stats17.py
           rustc --edition 2021 -O --cfg arena12 --test world.rs -o /tmp/tests
           /tmp/tests
           rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --test world.rs -o /tmp/tests13
@@ -28,6 +29,8 @@ jobs:
           /tmp/tests15
           rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --test world.rs -o /tmp/tests16
           /tmp/tests16
+          rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --test world.rs -o /tmp/tests17
+          /tmp/tests17
           npm ci
           python3 -m http.server 8111 &
           node worker-start.mjs
@@ -45,3 +48,5 @@ jobs:
           /tmp/world15 film15 21007 45 | sed -n 's/^FILM//p' | cmp - chain15.json
           rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 world.rs -o /tmp/world16
           /tmp/world16 film16 22001 0 | sed -n 's/^DUEL//p' | cmp - duel16.json
+          rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 world.rs -o /tmp/world17
+          /tmp/world17 film17 23010 56 | sed -n 's/^FILM//p' | cmp - chain17.json
