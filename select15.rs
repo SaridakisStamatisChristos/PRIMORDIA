@@ -169,3 +169,22 @@ fn body_rule_leaves_cells_alone() {
     assert!(state(&a)==state(&b));
     assert_eq!((a.uid,a.r.0,a.env.0),(b.uid,b.r.0,b.env.0));
 }
+
+// Record line 3 of one source in its first garden world. Every third tick, three numbers
+// per cell: site, bonds, allocation from -48 (all B) to 48 (all A).
+fn roles15(seed:u32) {
+    let wild=wild15(seed).unwrap();
+    let pop=evolve15(seed,3,&wild,1).unwrap();
+    let mut q=deme15(&pop[0],mix9(seed,1530),RELAY|TRADE,true);
+    let mut frames=Vec::new();
+    while q.tick<600 && q.alive>0 {
+        q.step();
+        if q.tick>480 && q.tick%3==0 {
+            let cells:Vec<_>=q.cells.iter().enumerate().filter_map(|(i,c)|c.as_ref()
+                .map(|c|format!("{i},{},{}",c.b,c.effort(q.mask)))).collect();
+            let (n,d)=divided14(&q);
+            frames.push(format!("{{\"tick\":{},\"groups\":{n},\"divided\":{d},\"cells\":[{}]}}",q.tick,cells.join(",")));
+        }
+    }
+    println!("ROLES{{\"seed\":{seed},\"digest\":{},\"frames\":[{}]}}",digest(&q),frames.join(","));
+}

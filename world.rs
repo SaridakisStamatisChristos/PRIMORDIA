@@ -1204,6 +1204,11 @@ fn main() {
         return;
     }
     #[cfg(primordia15)]
+    if args[1] == "roles15" {
+        roles15(args[2].parse().unwrap());
+        return;
+    }
+    #[cfg(primordia15)]
     if args[1] == "film15" {
         film15(args[2].parse().unwrap(), args[3].parse().unwrap());
         return;
