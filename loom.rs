@@ -109,3 +109,43 @@ fn separate_actions_and_lineage() {
     s.update(5,&mut p,11);
     assert_eq!((s.best,s.repeats,s.tick),(2,1,10));
 }
+
+// Bond release. A cell weighs its energy, its number of bonds and its developmental mark
+// with three heritable genes. Each cell picks at most one bond, the one whose far side is
+// most willing, and it opens only if both sides pick each other and both exceed 16.
+// Genes start at zero, so nothing is released until they evolve.
+impl Cell {
+    fn willing(&self) -> i32 {
+        let w = self.dna.cleave;
+        w[0] * (self.e - 90) / 32 + w[1] * (2 * self.b.count_ones() as i32 - 3) + w[2] * self.mark / 32
+    }
+}
+impl World {
+    fn releases(&self) -> [u8; N] {
+        let mut out = [0; N];
+        if !self.cleaving {
+            return out;
+        }
+        let mut drive = [i32::MIN; N];
+        for (i, c) in self.cells.iter().enumerate() {
+            if let Some(c) = c { drive[i] = c.willing() }
+        }
+        let mut choice = [4; N];
+        for (i, c) in self.cells.iter().enumerate() {
+            let Some(c) = c else { continue };
+            if drive[i] <= 16 { continue }
+            let mut top = 16;
+            for d in 0..4 {
+                if c.b & (1 << d) != 0 && drive[near(i, d)] > top {
+                    top = drive[near(i, d)];
+                    choice[i] = d;
+                }
+            }
+        }
+        for i in 0..N {
+            let d = choice[i];
+            if d < 4 && choice[near(i, d)] == d ^ 2 { out[i] |= 1 << d }
+        }
+        out
+    }
+}
