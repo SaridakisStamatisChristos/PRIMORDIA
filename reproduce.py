@@ -2,7 +2,8 @@
 
 Panels: A 4.0, B-I 5.0, J-O 6.0, P-R 6.1, S-X 7.0, 0-7 8.0, a-l 9.0,
 m-t 10.0, u 11.0 pilot, v 11.0 initial, w 11.0 repeat, x 12.0,
-y 13.0 twins, z 13.0 selection, 8 14.0, 9 15.0.
+y 13.0 twins, z 13.0 selection, 8 14.0, 9 15.0,
+@ 16.0.
 """
 import argparse
 import csv
@@ -16,10 +17,11 @@ import sys
 from export13 import split
 from export14 import split as split14
 from export15 import split as split15
+from export16 import split as split16
 
 ROOT = Path(__file__).resolve().parent
 SOURCES = ['baseline.mjs','core.wasm','engine.mjs','multicell.mjs','evolution.mjs',
-           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','arena12.rs','select13.rs','export13.py','select14.rs','export14.py','select15.rs','export15.py','donors15.csv','lines15.csv','chains15.csv','rivals15.csv','garden15.csv','donors14.csv','lines14.csv','chains14.csv','rivals14.csv','garden14.csv','donors13.csv','twins13.csv','lines13.csv','duels13.csv','garden13.csv','chains13.csv','genes13.csv','fitness11.py','rust-toolchain.toml',
+           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','arena12.rs','select13.rs','export13.py','select14.rs','export14.py','select15.rs','export15.py','select16.rs','export16.py','donors16.csv','shared16.csv','clean16.csv','trade16.csv','meetings16.csv','chains16.csv','garden16.csv','roles16.csv','donors15.csv','lines15.csv','chains15.csv','rivals15.csv','garden15.csv','donors14.csv','lines14.csv','chains14.csv','rivals14.csv','garden14.csv','donors13.csv','twins13.csv','lines13.csv','duels13.csv','garden13.csv','chains13.csv','genes13.csv','fitness11.py','rust-toolchain.toml',
            'pulse.csv','loom.csv','relay.csv','confirmation11.csv','replication11.csv','donors12.csv','basin12.csv','shoal.csv','confirm.csv','mosaic.csv','extended.csv','estuary.csv','reference.csv','campaign.csv']
 
 # Source worlds per campaign that writes several rows for each seed.
@@ -52,6 +54,8 @@ def build(cache, panels):
         exe['trials'] = rustc(cache / 'trials','--cfg','arena12','--cfg','primordia13','--cfg','primordia14')
     if '9' in panels:
         exe['bodies'] = rustc(cache / 'bodies','--cfg','arena12','--cfg','primordia13','--cfg','primordia14','--cfg','primordia15')
+    if '@' in panels:
+        exe['common'] = rustc(cache / 'common','--cfg','arena12','--cfg','primordia13','--cfg','primordia14','--cfg','primordia15','--cfg','primordia16')
     if 'v' in panels or 'w' in panels:
         # fitness11.py adds the clone arm and reproduction counts to a private copy.
         copy = cache / 'relay-source'
@@ -78,7 +82,7 @@ def clean(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX0123456789abcdefghijklmnopqrstuvwxyz')
+    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX0123456789@abcdefghijklmnopqrstuvwxyz')
     parser.add_argument('--seed', type=int)
     args = parser.parse_args()
     version = hashlib.sha256()
@@ -152,7 +156,8 @@ def main():
             if panel in args.panels and (args.seed is None or seed == args.seed):
                 command = [binaries['select'],*(['twin',str(seed)] if panel == 'y' else ['breed',str(seed),'100','600'])]
                 tasks.append((panel,seed,command,'\n'.join(row for t in tables.values() for row in t.get(seed,[]))))
-    for panel, name, splitter, command in [('8','trials',split14,['trials','{}','100']),('9','bodies',split15,['bodies','{}'])]:
+    for panel, name, splitter, command in [('8','trials',split14,['trials','{}','100']),('9','bodies',split15,['bodies','{}']),
+                                           ('@','common',split16,['common','{}'])]:
         if panel not in args.panels:
             continue
         tables = [rows_by_seed(table+'.csv') for table in splitter('')]
@@ -169,8 +174,8 @@ def main():
         if record.exists() and record.read_text().strip() == expected:
             return True
         actual = subprocess.check_output(command,cwd=ROOT,text=True).strip()
-        if panel in '89':
-            actual = '\n'.join(row for rows in {'8': split14, '9': split15}[panel](actual).values() for row in rows)
+        if panel in '89@':
+            actual = '\n'.join(row for rows in {'8': split14, '9': split15, '@': split16}[panel](actual).values() for row in rows)
         elif panel not in 'yz':
             actual = clean(actual)
         if panel in 'yz':
