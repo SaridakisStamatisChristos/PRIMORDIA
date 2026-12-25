@@ -560,3 +560,5 @@ $('loom').onclick=async()=>{
  $('long10').onclick=()=>story('long10')
 }
 if(params.has('record10'))story(params.get('record10')==='long'?'long10':'loom')
+addEventListener('story',e=>story(e.detail))
+if(params.has('chain14'))story('chain14')
