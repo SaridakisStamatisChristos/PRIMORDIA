@@ -186,7 +186,10 @@ fn film14(seed:u32, world:usize) {
     let mut rng=Dice(mix9(seed,1400).max(1));
     let wild:Vec<_>=(0..DEMES).map(|_|sample13(&w,Some(a),&mut rng).unwrap()).collect();
     let pop=evolve14(seed,2,&wild,200).unwrap();
-    let mut q=deme13(&pop[world%DEMES],mix9(seed ^ (world as u32) << 8,1440),RELAY);
+    println!("{}",film_chain(deme13(&pop[world%DEMES],mix9(seed ^ (world as u32) << 8,1440),RELAY),seed,world));
+}
+
+fn film_chain(mut q:World, seed:u32, world:usize)->String {
     // Site, group, bonds, cell for every tick.
     let shot=|q:&World|q.cells.iter().enumerate().filter_map(|(i,c)|c.as_ref().map(|c|[i as u32,c.body,c.b as u32,c.id])).collect::<Vec<_>>();
     let mut film=vec![shot(&q)];
@@ -210,7 +213,7 @@ fn film14(seed:u32, world:usize) {
         e=*events.iter().find(|e|e[3]==depth-1 && (e[4]==parent||e[5]==parent)).expect("parent among the first two fragments");
     }
     chain.reverse();
-    println!("FILM{{\"seed\":{seed},\"mask\":{RELAY},\"note\":\"Evolved line 2, world {world}. Digest {}\",\"chain\":[{}]}}",digest(&q),chain.join(",").replace(' ',""));
+    format!("FILM{{\"seed\":{seed},\"mask\":{RELAY},\"note\":\"Evolved line 2, world {world}. Digest {}\",\"chain\":[{}]}}",digest(&q),chain.join(",").replace(' ',""))
 }
 
 // Post hoc audit. Size of the parent for every successful split in the chain assay worlds.

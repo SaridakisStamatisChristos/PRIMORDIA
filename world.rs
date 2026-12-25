@@ -216,6 +216,10 @@ struct Split {
 }
 #[derive(Clone, Default)]
 struct Observer {
+    // Body rule, 15.0. Parents need four cells and only pieces of two or more count.
+    // It changes what is recorded, never what cells do.
+    strict: bool,
+    rejected: u32,
     survey: Survey,
     intact_splits: u32,
     intact_pairs: u32,
@@ -921,7 +925,6 @@ impl World {
             if tainted[slot] || parent.age < 5 || parent.root == 0 {
                 continue;
             }
-            o.splits += 1;
             let mut pieces = vec![];
             let mut k = first[slot];
             while k != EMPTY {
@@ -929,7 +932,15 @@ impl World {
                 k = next[k]
             }
             pieces.reverse();
+            if o.strict {
+                pieces.retain(|p: &(u32, usize)| p.1 >= 2);
+                if parent.size < 4 || pieces.len() < 2 {
+                    o.rejected += 1;
+                    continue;
+                }
+            }
             let intact = survivors[slot] == parent.size;
+            o.splits += 1;
             o.intact_splits += intact as u32;
             o.pending.push(Split {
                 intact,
@@ -1187,6 +1198,16 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(primordia15)]
+    if args[1] == "bodies" {
+        trials15(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap()));
+        return;
+    }
+    #[cfg(primordia15)]
+    if args[1] == "film15" {
+        film15(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
     #[cfg(primordia14)]
     if args[1] == "film" {
         film14(args[2].parse().unwrap(), args[3].parse().unwrap());
@@ -1603,3 +1624,6 @@ include!("select13.rs");
 
 #[cfg(primordia14)]
 include!("select14.rs");
+
+#[cfg(primordia15)]
+include!("select15.rs");
