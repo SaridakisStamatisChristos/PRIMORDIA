@@ -21,8 +21,8 @@ $('threshold').onclick=async()=>{
   <table><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
   <tr><td>20 cycles in a new world?</td><td>Yes, 6 of 19 sources</td></tr>
   <tr><td>Better groups without transfers?</td><td>Not shown</td></tr>
-  <tr><td>Did specialists evolve?</td><td>No, 0.15% of groups</td></tr></tbody></table>
-  <p><a download href="chains14.csv">Chain CSV</a> · <a download href="sizes14.csv">Group sizes</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods and limits</a></p></div>`
+  <tr><td>Did specialists evolve?</td><td>No, 0.15% of groups. See 15.0</td></tr></tbody></table>
+  <p><a download href="chains14.csv">Chain CSV</a> · <a download href="sizes14.csv">Group sizes</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA/blob/main/THRESHOLD.md">Methods and limits</a></p></div>`
   const ctx=$('chart14').getContext('2d'),x=v=>30+v*21.5
   ctx.font='13px system-ui';ctx.lineWidth=1
   for(let v=0;v<=25;v+=5){
