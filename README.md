@@ -1,93 +1,89 @@
-# PRIMORDIA 17.0 · Cleavage
+# PRIMORDIA 18.0 · Room for two
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Watch 20 body cycles](https://saridakisstamatischristos.github.io/PRIMORDIA/?chain17=1) · [Frozen plan](PLAN17.md) · [Common ground 16.0 and earlier](COMMON.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Run evolved creatures](https://saridakisstamatischristos.github.io/PRIMORDIA/?creatures=1) · [Frozen plan](PLAN18.md) · [Cleavage 17.0 and earlier](CLEAVAGE.md)
 
-**Cells evolved to divide their bodies on purpose, and a lineage of real bodies reached 20 cycles.** Cells gained the option to release a bond when a neighbor agrees. The genes start at zero. In all 16 sources selection turned them on and bodies learned to split between well-connected cells instead of dropping single ones. Two worlds in two sources reached 20 consecutive body cycles without losing a cell. **It came at a price: division of labor almost vanished.**
+**Bodies can divide on purpose and keep their specialists, if they are given room.** In 17.0 controlled division wiped out division of labor. Here lines that already had specialists gained the ability to release bonds. Rewarding bodies of four cells destroyed the specialists again. Rewarding bodies of six kept them, and 64% of completed cycles came from parents holding both kinds. **You can now run these creatures live in the browser.**
 
 | Question | Frozen criterion | Result |
 |---|---|---|
-| M4 · Persistence of bodies | An unseen world with 20 consecutive body cycles | **Met**, narrowly. 2 of 1,024 worlds, both at exactly 20 |
-| Controlled division | Longer chains than the control line, and only with release enabled | **Met** in all 16 sources |
-| Controlled division in company | Beats a twin with release genes at zero | **Met** |
-| Better division of labor | More divided groups with release | **Not met.** Fewer, 0.7% against 14.8% |
-| Lifelong roles | At least half of committed cells | **Not met.** 12.6% |
+| Do larger bodies protect specialists? | More divided groups under the six-cell rule than the four-cell rule | **Met.** 38.3% against 1.1% |
+| Both in one body | Also needs release and exchange, and 25% of cycles from parents with both specialists | **Met.** 64.2% |
+| Longer chains | Release lengthens six-cell chains | **Met.** 8.5 against 5.9. Best 17, not 20 |
 
-Open **17.0 results** on the site to compare sources and replay the 20 cycles.
+All six planned tests passed.
 
-## The new ability
+## Design
 
-Each cell weighs its energy, its number of bonds and its developmental mark with three heritable genes. If the result passes a threshold it picks one bonded neighbor, and the bond opens only if both pick each other. No cell sees group size, chain depth or the score. Release costs nothing, which may flatter it. The ability is off in all earlier experiments, whose results still reproduce.
+**Stage one** rebred the 15.0 specialists from new sources: trade-off world, no bond release, 100 generations. The first 12 sources with at least 10% divided groups went on. It took 22 sources, so 12 of 22 is this screen's pass rate and not part of any test.
+
+**Stage two** bred four lines from each set of founders for another 100 generations. They share draws and environments and differ in the smallest body that counts: a parent of four, six or eight cells splitting into two fragments of at least half that size. Release genes start at zero.
 
 ## Planned tests
 
-16 fresh sources, all with a donor. One value per source, two-sided exact sign flips, one Holm family of six at 5%. Paired lines share founders and environments and differ only in whether release is enabled.
+One value per source, two-sided exact sign flips, one Holm family of six at 5%. Every line is measured in 32 unseen worlds under the same six-cell rule.
 
 | Test | n | First | Second | Difference | Sources up | Raw p | Holm p |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Longest body chain, release line v control line | 16 | 15.75 | 7.625 | 8.125 | 16 | 3.052e-05 | 0.0001831 |
-| Longest body chain, release on v disabled | 16 | 15.75 | 6.062 | 9.688 | 16 | 3.052e-05 | 0.0001831 |
-| Body cycles per world, release line v control line | 16 | 415.5 | 99.61 | 315.8 | 16 | 3.052e-05 | 0.0001831 |
-| Meetings, release line v zeroed twin, cells | 16 | 88.17 | 40.96 | 47.21 | 15 | 0.0003967 | 0.0007935 |
-| Divided groups %, release v control | 16 | 0.7388 | 14.8 | -14.06 | 1 | 0.0001221 | 0.0003662 |
-| Lifelong roles %, release v control | 16 | 12.6 | 11.66 | 0.9381 | 5 | 0.9346 | 0.9346 |
+| Divided groups %, six-cell v four-cell rule | 12 | 38.28 | 1.104 | 37.17 | 10 | 0.003418 | 0.007812 |
+| Divided groups %, eight-cell v four-cell rule | 12 | 37.82 | 1.104 | 36.71 | 11 | 0.0009766 | 0.004883 |
+| Longest six-cell chain, release v no release | 12 | 8.5 | 5.917 | 2.583 | 9 | 0.003906 | 0.007812 |
+| Six-cell cycles per world, release on v disabled | 12 | 78.79 | 30.18 | 48.62 | 12 | 0.0004883 | 0.00293 |
+| Six-cell cycles per world, exchange on v cut | 12 | 78.79 | 54.83 | 23.96 | 10 | 0.001953 | 0.007812 |
+| Meetings, line v exchange-cut twin, cells | 12 | 179.7 | 52.55 | 127.1 | 10 | 0.001953 | 0.007812 |
 
-## M4 · Twenty body cycles
+## What happened
 
-| Assay | Mean longest | Best | Best loss-free | Worlds at 20+ | Sources at 20+ | Worlds at 10+ | Body cycles per world |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Control line | 7.625 | 10 | 8 | 0/1024 | 0/16 | 1/1024 | 99.6 |
-| Release line | 15.75 | 20 | 20 | 2/1024 | 2/16 | 291/1024 | 415.5 |
-| Release line, disabled | 6.062 | 9 | 5 | 0/1024 | 0/16 | 0/1024 | 54.9 |
+| Line | Divided groups % | Sources at 10%+ | Six-cell cycles per world | Exchange cut | Release disabled | Cycles from parents with both % | Best chain | Mean mature group | Lifelong roles % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Stage one | 37.1 | 12/12 | 37.3 | — | — | 83.6 | 6 | 4.24 | 24.3 |
+| Four-cell rule | 1.1 | 0/12 | 0.7 | 0.7 | 22.6 | 0.8 | 3 | 2.48 | 10.7 |
+| Six-cell rule | 38.3 | 9/12 | 78.8 | 54.8 | 30.2 | 64.2 | 17 | 4.17 | 35.0 |
+| Eight-cell rule | 37.8 | 9/12 | 45.7 | 31.5 | 32.8 | 62.2 | 8 | 5.79 | 33.6 |
+| Six-cell rule, no release | 49.5 | 11/12 | 44.1 | 29.8 | — | 85.4 | 7 | 5.17 | 33.4 |
 
-Take release away from the same genomes and the longest chain falls from 15.8 to 6.1. The ability is what carries the chains.
+- **The four-cell rule** evolved the strongest release and ended specialists in all 12 sources. Its small bodies make almost no six-cell cycles.
+- **The six-cell rule** evolved release in 11 of 12 sources and kept specialists above 10% in 9. Switching release off in the same genomes costs 62% of cycles. Cutting exchange costs 30%.
+- **The eight-cell rule** also kept specialists, but release was not consistently favored.
+- **Specialists explain the exchange benefit.** In the two six-cell sources that lost them completely, 24009 and 24015, exchange no longer changed cycles or meetings. In the other ten it helped every time (unplanned observation).
+- **Release still has a cost.** Without it, 49.5% of groups stay divided.
+- **Roles last longer.** 35% of committed cells spend four fifths of life in one role without reversing, against 24% after stage one. This is still short of the 50% bar of 16.0 and was not tested.
 
-| Assay | Splits that qualify | Of those, both halves regrow | Chains ended by shedding | Mean mature group |
-|---|---:|---:|---:|---:|
-| Control line | 41.3% | 33.2% | 41.4% | 4.92 |
-| Release line | 70.4% | 35.3% | 17.7% | 2.88 |
-| Release line, disabled | 35.2% | 25.9% | 47.5% | 5.80 |
-
-- **What evolved.** The gene that weighs bonds rose in every source (mean 49). A cell with one bond then refuses and a cell with two agrees, so a row of four opens in the middle.
-- **What remains hard.** Only a third of clean splits still regrow both halves, about the same as the control. Chains are longer because far more divisions qualify and fewer cells are shed.
-- **The bodies are small.** In the two 20-cycle chains every parent has four to six cells and splits into pieces of two to four, mostly two and two or two and three. Four is the smallest parent the rule allows. As in [14.0](THRESHOLD.md), selection settles near the shortest cycle that counts.
-
-## The price
-
-| Trade-off line | Body cycles per deme | With exchange cut | Divided groups % | Lifelong % of committed |
-|---|---:|---:|---:|---:|
-| Control | 60.0 | 52.6 | 14.80 | 11.7 |
-| Release | 169.6 | 169.2 | 0.74 | 12.6 |
-
-In the trade-off world, release nearly tripled body cycles, and specialists disappeared. Divided groups fell from 14.8% to 0.7%, and cutting exchange no longer mattered (unplanned comparison, p = 0.69). Small bodies that keep halving, about every 30 ticks in the filmed lineage, may have little time or room for two jobs. With this score, fast reproduction and division of labor compete.
-
-The control line replicates 15.0 and 16.0 again: exchange helps, and 6 of 16 sources pass 10% divided.
+Mean release genes in the last generation, energy, bonds, mark
+Four-cell -2.6 (up in 5/12) 48.4 (up in 12/12) -9.3 (up in 6/12)
+Six-cell 4.3 (up in 9/12) 28.0 (up in 11/12) 8.4 (up in 8/12)
+Eight-cell 7.1 (up in 10/12) -15.2 (up in 5/12) 8.7 (up in 7/12)
 
 ## Limits
 
-- M4 passed at exactly the threshold in 2 of 16 sources. Most release lines stop between 12 and 18.
-- One pilot of fifteen reached 22. Pilots are excluded.
-- The zeroed twin in the meetings can mutate its release genes back, so that test is conservative.
-- All breeding is artificial selection between isolated demes, except where stated.
+- The question was whether specialists can survive controlled division. Sources were chosen because they had specialists. From scratch, both together were not seen in pilots.
+- The experiment decides which body size counts. Nothing here shows that larger bodies would win without that reward.
+- The best chain has 17 cycles under the six-cell rule. Twenty remains open for bodies of this size.
+- Pilot sources shaped the design and are excluded. An eight-cell rule from scratch gave chains of 4 to 6 in pilots.
+
+## The live engine
+
+`world.wasm` now includes the trade-off world, bond release, solitary twins and the body rules, and can start from evolved genomes. **Run creatures** offers four: these dividing specialists, the 17.0 dividers, the 15.0 specialists and the 16.0 twins. The recorded worlds match the native engine by fingerprint to tick 1,200, which [verify18.mjs](verify18.mjs) checks. In the recorded worlds the dividers reach 20 body cycles and the dividing specialists 17. Those worlds were picked for their long chains. In 20 new worlds the dividing specialists reached 3 to 9 and died out twice.
+
+All earlier recordings still replay on the new engine.
 
 ## Reproduce
 
 ```sh
-FLAGS="--cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17"
-rustc --edition 2021 -O $FLAGS --test world.rs -o /tmp/tests17
-/tmp/tests17
-python3 stats17.py
-python3 reproduce.py --panels % --jobs 4
-rustc --edition 2021 -O $FLAGS world.rs -o /tmp/world17
-/tmp/world17 film17 23010 56 | sed -n 's/^FILM//p' | cmp - chain17.json
+FLAGS="--cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18"
+rustc --edition 2021 -O $FLAGS --test world.rs -o /tmp/tests18
+/tmp/tests18
+python3 stats18.py
+python3 reproduce.py --panels + --jobs 4
+node verify18.mjs
+rustc --edition 2021 -O $FLAGS world.rs -o /tmp/world18
+/tmp/world18 creature both 24010 32
 ```
 
-Each source takes about six minutes on one core. [export17.py](export17.py) names every column.
+A stage-two source takes about six minutes on one core. [export18.py](export18.py) names every column.
 
-**Data.** [Donors](donors17.csv) · [Generations](lines17.csv) · [Chains](chains17.csv) · [Meetings](meetings17.csv) · [Garden and roles](garden17.csv) · [Filmed lineage](chain17.json). Lines are numbered as in the [plan](PLAN17.md). Chain assays are 0 control, 1 release and 2 release line with the ability disabled.
+**Data.** [Screen](stage18.csv) · [Generations](lines18.csv) · [Garden](garden18.csv) · [Meetings](meetings18.csv) · [Live founders](creatures18.json). Lines are 0 to 3 as in the [plan](PLAN18.md) and 4 for stage one. Assays are 0 as bred, 1 exchange cut and 2 release disabled.
 
-The experiments run natively. The browser replays recorded frames. Its live engine is unchanged from 12.0 and has no bond release.
-
-`reproduce.py` reruns the main campaigns from 5.0 to 17.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
+`reproduce.py` reruns the main campaigns from 5.0 to 18.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
 
 ## License
 

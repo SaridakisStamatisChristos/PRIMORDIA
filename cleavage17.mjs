@@ -20,8 +20,8 @@ $('cleavage').onclick=async()=>{
   <tr><td>Body cycles per world</td><td>416</td><td>100</td></tr>
   <tr><td>Chains ended by lost cells</td><td>18%</td><td>41%</td></tr>
   <tr><td>Groups with both specialists, trade-off world</td><td>0.7%</td><td>14.8%</td></tr></tbody></table>
-  <h3>The price</h3><p>Small bodies that keep halving stop sharing work. They are also small, four to six cells in the filmed lineage. Four is the least the rule allows.</p>
-  <p><a download href="chains17.csv">Chains</a> · <a download href="garden17.csv">Specialists</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods and limits</a></p></div>`
+  <h3>The price</h3><p>Small bodies that keep halving stop sharing work. They are also small, four to six cells in the filmed lineage. Four is the least the rule allows. In 18.0 a six-cell rule let both survive.</p>
+  <p><a download href="chains17.csv">Chains</a> · <a download href="garden17.csv">Specialists</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA/blob/main/CLEAVAGE.md">Methods and limits</a></p></div>`
   const ctx=$('chart17').getContext('2d'),x=v=>30+v*26
   ctx.font='13px system-ui';ctx.lineWidth=1
   for(let v=0;v<=20;v+=5){
