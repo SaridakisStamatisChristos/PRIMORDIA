@@ -106,3 +106,8 @@ dialog p{font-size:14px}
 
 #chart18{width:100%;background:#061316;border-radius:12px}
 #lab18 h3{margin:18px 0 0;font-size:15px}
+
+#chart19{width:100%;background:#061316;border-radius:12px}
+#lab19 .bar{margin:12px 0}
+.legend19{display:flex;gap:16px;margin:8px 0;color:var(--mint)}
+.legend19 span:nth-child(2){color:#ffbd70}

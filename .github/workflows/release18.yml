@@ -12,8 +12,12 @@ jobs:
       - uses: actions/checkout@v6
       - run: |
           python3 stats18.py
+          python3 stats19.py
+          python3 long19.py
           rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 --test world.rs -o /tmp/tests18
           /tmp/tests18
+          rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 --cfg primordia19 --test world.rs -o /tmp/tests19
+          /tmp/tests19
           node verify18.mjs
           rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/world.wasm
           cmp /tmp/world.wasm world.wasm
@@ -22,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: |
-          rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 world.rs -o /tmp/world18
-          for c in "both 24010 32" "divider 23010 56" "specialist 21014 0" "twins 22001 0"; do /tmp/world18 creature $c; done | sed -n 's/^CREATURE//p' > /tmp/creatures
+          rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 --cfg primordia19 world.rs -o /tmp/world18
+          /tmp/world18 creature19 25044 1 | sed -n 's/^CREATURE//p' > /tmp/open
+          for c in "both 24010 32" "divider 23010 56" "specialist 21014 0" "twins 22001 0"; do /tmp/world18 creature $c; done | sed -n 's/^CREATURE//p' | cat /tmp/open - > /tmp/creatures
           python3 -c "import json;a=[json.loads(l) for l in open('/tmp/creatures')];assert a==json.load(open('creatures18.json'));print(len(a),'creatures rebuilt')"

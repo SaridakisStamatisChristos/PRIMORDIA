@@ -22,7 +22,7 @@ $('room').onclick=async()=>{
   <tr><td>Without controlled division</td><td>30.2</td></tr></tbody></table>
   <p>All six planned tests passed (adjusted p &lt; 0.01). 64% of cycles came from bodies holding both specialists.</p>
   <h3>Still open</h3><p>Sources were chosen because they already had specialists. The longest chain is 17 of 20.</p>
-  <p><a download href="garden18.csv">Data</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods and limits</a></p></div>`
+  <p><a download href="garden18.csv">Data</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA/blob/main/ROOM.md">Methods and limits</a></p></div>`
   const ctx=$('chart18').getContext('2d'),x=v=>34+v*6
   ctx.font='13px system-ui';ctx.lineWidth=1
   for(let v=0;v<=90;v+=30){

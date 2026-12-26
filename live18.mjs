@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id)
 // View is the map index: -1 habitat, 12 role, 13 founding line.
 const about={
+ open:{name:'Survivors',view:12,text:'From 19.0. These lived 60,000 ticks with nobody choosing parents. Large bodies, and most groups still hold both specialists.'},
  both:{name:'Dividing specialists',view:12,text:'Evolved in 18.0. Bodies hold cells with two different jobs and still divide on purpose. The recorded world reaches 17 body cycles near tick 400.'},
  divider:{name:'Dividers',view:-1,text:'Evolved in 17.0. Bodies cut themselves in the middle. The recorded world reaches 20 body cycles near tick 1,150.'},
  specialist:{name:'Specialists',view:12,text:'Evolved in 15.0. Some groups hold cells committed to each of two jobs and share what they make.'},
