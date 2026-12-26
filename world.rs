@@ -57,6 +57,7 @@ struct Link {
 }
 #[derive(Clone)]
 struct Genome {
+    cleave: [i32; 3],
     tuning: [i32; 3],
     response: i32,
     seam: [i32; 2],
@@ -70,6 +71,7 @@ struct Genome {
 impl Genome {
     fn plain() -> Self {
         Self {
+            cleave: [0; 3],
             tuning: [0; 3],
             response: 0,
             g: [0; 16],
@@ -254,6 +256,8 @@ struct World {
     washed: u32,
     released: u32,
     isolate: bool,
+    // Bond release, 17.0. Off in every earlier version.
+    cleaving: bool,
     tick: u32,
     seed: u32,
     mask: u32,
@@ -301,6 +305,7 @@ impl World {
             washed: 0,
             released: 0,
             isolate: false,
+            cleaving: false,
             tick: 0,
             seed,
             mask,
@@ -397,6 +402,7 @@ impl World {
         }
     }
     fn links(&mut self) {
+        let cut = self.releases();
         let mut net = [(0, 0); N];
         for i in 0..N {
             if self.cells[i].is_none() {
@@ -425,6 +431,7 @@ impl World {
                         <= 12 - a.dna.recognition.max(b.dna.recognition) / 4;
                 let active = self.mask & SOLO == 0
                     && accepts
+                    && cut[i] & (1 << d) == 0
                     && !(self.isolate && (a.tag || b.tag))
                     && if linked {
                         if self.mask & SHOAL != 0 && self.mask & COUPLED == 0 {
@@ -712,6 +719,12 @@ impl World {
             let p = self.cells[i].as_mut().unwrap();
             let mut dna = p.dna.clone();
             if self.mask & LOOM != 0 { p.divisions |= 1; }
+            if self.cleaving {
+                for (k,v) in dna.cleave.iter_mut().enumerate() {
+                    let x=mix9(self.uid+1,self.seed ^ (0x5bd1e995+k as u32));
+                    if x%100<6 { *v=(*v+((x/100)%25) as i32-12).clamp(-64,64); }
+                }
+            }
             if self.mask & PROGRAM != 0 {
                 for (k,v) in dna.tuning.iter_mut().enumerate() {
                     let x=mix9(self.uid+1,self.seed ^ (0xd41002b0+k as u32));
@@ -1058,6 +1071,9 @@ fn digest(w: &World) -> u32 {
     ] {
         add(a)
     }
+    if w.cleaving {
+        for c in w.cells.iter().flatten() { for v in c.dna.cleave { add(v as u32) } }
+    }
     if w.mask & SHOAL != 0 {
         add(w.drainage.lost);
         add(w.drainage.held);
@@ -1198,6 +1214,16 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(primordia17)]
+    if args[1] == "cleave" {
+        trials17(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap()));
+        return;
+    }
+    #[cfg(primordia17)]
+    if args[1] == "film17" {
+        film17(args[2].parse().unwrap(), args[3].parse().unwrap());
+        return;
+    }
     #[cfg(primordia16)]
     if args[1] == "common" {
         trials16(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap()));
@@ -1645,3 +1671,6 @@ include!("select15.rs");
 
 #[cfg(primordia16)]
 include!("select16.rs");
+
+#[cfg(primordia17)]
+include!("select17.rs");

@@ -138,6 +138,21 @@ fn trials16(seed:u32, shrink:u32) {
     }
 }
 
+fn tally16(lives:&Lives)->[u32;6] {
+    // Complete lives of at least ten ticks. Then those ever committed, never reversed,
+    // half of life in one role, four fifths in one role, and four fifths without reversal.
+    let mut n=[0u32;6];
+    for v in &lives.done {
+        let all=v[0]+v[1]+v[2];
+        if all<10 {continue}
+        n[0]+=1;
+        if v[4]==0 {continue}
+        let top=v[0].max(v[1]);
+        for (s,x) in n[1..].iter_mut().zip([true,v[3]==0,2*top>=all,5*top>=4*all,5*top>=4*all && v[3]==0]) {*s+=u32::from(x)}
+    }
+    n
+}
+
 fn garden16(seed:u32, cut:usize, pop:&[Propagule]) {
     let mut lives=Lives::default();
     let mut t=[0u64;6];
@@ -152,17 +167,7 @@ fn garden16(seed:u32, cut:usize, pop:&[Propagule]) {
         for (s,v) in t.iter_mut().zip([q.obs.paired as u64,q.births as u64,q.alive as u64,q.study.converted]) {*s+=v}
         lives.now.clear();
     }
-    // Complete lives of at least ten ticks. Then those ever committed, never reversed,
-    // half of life in one role, four fifths in one role, and four fifths without reversal.
-    let mut n=[0u32;6];
-    for v in &lives.done {
-        let all=v[0]+v[1]+v[2];
-        if all<10 {continue}
-        n[0]+=1;
-        if v[4]==0 {continue}
-        let top=v[0].max(v[1]);
-        for (s,x) in n[1..].iter_mut().zip([true,v[3]==0,2*top>=all,5*top>=4*all,5*top>=4*all && v[3]==0]) {*s+=u32::from(x)}
-    }
+    let n=tally16(&lives);
     println!("GARDEN{seed},{cut},{}",t.map(|x|x.to_string()).join(","));
     println!("ROLE{seed},{cut},{}",n.map(|x|x.to_string()).join(","));
 }

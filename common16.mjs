@@ -21,8 +21,8 @@ $('common').onclick=async()=>{
   <tr><td>Bred in company v random</td><td>165</td><td>30</td></tr>
   <tr><td>Sharing v twin that cannot share</td><td>180</td><td>75</td></tr></tbody></table>
   <p>All three passed after correction (p &lt; 0.001) across 15 sources. The ancestor already did better in groups, and breeding widened the gap.</p>
-  <h3>Still open</h3><p>Only 16% of specialist cells kept one role for life. The longest lineage of real bodies made 12 cycles of the 20 needed.</p>
-  <p><a download href="meetings16.csv">Meetings</a> · <a download href="roles16.csv">Roles</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA#readme">Methods and limits</a></p></div>`
+  <h3>Still open</h3><p>Only 16% of specialist cells kept one role for life. The longest lineage of real bodies made 12 cycles of the 20 needed. 17.0 reached 20.</p>
+  <p><a download href="meetings16.csv">Meetings</a> · <a download href="roles16.csv">Roles</a> · <a target="_blank" rel="noopener" href="https://github.com/SaridakisStamatisChristos/PRIMORDIA/blob/main/COMMON.md">Methods and limits</a></p></div>`
   const ctx=$('duel16').getContext('2d')
   let i=0
   function render(){
