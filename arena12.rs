@@ -120,3 +120,24 @@ fn transfer12_preserves_mixed_groups_and_extinction(){
     assert_eq!(p.alive,2);
     assert_eq!(p.obs.prev[0].1.root,0);
 }
+
+// Flags: 1 bond release, 2 second line cannot bond, 4 body rule, 8 and 16 larger fragments.
+#[allow(dead_code)]
+fn found18(first: &[Genome], second: &[Genome], seed: u32, mask: u32, flags: u32) -> World {
+    let mut q = empty12(seed, mask);
+    for (arm, group) in [first, second].into_iter().enumerate() {
+        for (k, g) in group.iter().enumerate() {
+            q.uid += 1;
+            let mut c = Cell::new(q.uid, g.clone());
+            c.root = 1 + arm as u32;
+            c.tag = flags & 2 != 0 && arm == 1;
+            q.cells[7 * W + if second.is_empty() { 10 } else { 4 + 12 * arm } + k] = Some(c);
+        }
+    }
+    q.cleaving = flags & 1 != 0;
+    q.isolate = flags & 2 != 0;
+    q.observe();
+    q.obs.strict = flags & 4 != 0;
+    q.obs.extra = (flags >> 3 & 3) as usize;
+    q
+}

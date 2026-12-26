@@ -143,3 +143,49 @@ fn both_specialists_are_found_per_group() {
     let id=w.cells[0].as_ref().unwrap().body;
     assert_eq!(both18(&w).into_iter().collect::<Vec<_>>(),[id]);
 }
+
+// Print the founders of one archived assay world for the live browser, with fingerprints.
+fn creature18(kind:&str, seed:u32, world:usize) {
+    let wild=wild15(seed).unwrap();
+    let env=|salt|mix9(seed ^ (world as u32) << 8,salt);
+    let (a,b,at,mask,flags)=match kind {
+        "divider"=>(line17(seed,1,&wild,RELAY,true,true,200).unwrap()[world%DEMES].clone(),vec![],env(1740),RELAY,1|4),
+        "specialist"=>(evolve15(seed,3,&wild,1).unwrap()[world%DEMES].clone(),vec![],env(1530),RELAY|TRADE,4),
+        "twins"=>{
+            let p=shared16(seed,1,&wild,RELAY|FAST,true,100).unwrap()[2*world].clone();
+            (p.clone(),p,mix9(seed,1650+world as u32),RELAY|FAST,2|4)
+        }
+        "both"=>{
+            let first=evolve15(seed,3,&wild,1).unwrap();
+            (line18(seed,1,&first,100).unwrap()[world%DEMES].clone(),vec![],env(1830),RELAY|TRADE,1|4|8)
+        }
+        _=>panic!("unknown creature"),
+    };
+    let text=|p:&Propagule|p.iter().map(|g|format!("{:?}",g.encode())).collect::<Vec<_>>().join(",").replace(' ',"");
+    let mut q=found18(&a,&b,at,mask,flags);
+    let mut check=Vec::new();
+    for t in [0,300,1200] {
+        while q.tick<t && q.alive>0 {q.step()}
+        check.push(format!("[{t},{},{}]",digest(&q),q.obs.depth));
+    }
+    println!("CREATURE{{\"kind\":\"{kind}\",\"source\":{seed},\"seed\":{at},\"mask\":{mask},\"flags\":{flags},\"first\":[{}],\"second\":[{}],\"check\":[{}]}}",
+        text(&a),text(&b),check.join(","));
+}
+
+#[test]
+fn founders_survive_encoding() {
+    let mut g=Genome::plain();
+    g.g[3]=-7; g.program=[1,2,3,4,5,6,7]; g.seam=[8,-9]; g.response=10; g.tuning=[11,12,13];
+    g.grip=14; g.enzyme=15; g.recognition=16; g.cleave=[17,-18,19];
+    g.net=vec![Link{src:2,dst:3,w:-4},Link{src:1,dst:0,w:9}];
+    let p=vec![g;4];
+    let flat:Vec<i32>=p.iter().flat_map(|g|g.encode()).collect();
+    let mut n=flat.into_iter();
+    let back:Vec<Genome>=(0..4).map(|_|Genome::decode(&mut n)).collect();
+    assert!(n.next().is_none());
+    assert!(p.iter().zip(&back).all(|(a,b)|a.encode()==b.encode()));
+    let (mut x,mut y)=(deme18(&p,5,RELAY|TRADE,true,1),found18(&back,&[],5,RELAY|TRADE,1|4|8));
+    let (mut u,mut v)=(meet16([&p,&p],6,RELAY|FAST,0,true),found18(&back,&back,6,RELAY|FAST,2|4));
+    for _ in 0..200 {x.step();y.step();u.step();v.step()}
+    assert_eq!((digest(&x),digest(&u)),(digest(&y),digest(&v)));
+}

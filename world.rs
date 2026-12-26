@@ -1217,6 +1217,11 @@ fn campaign(p: usize, k: u32) {
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     #[cfg(primordia18)]
+    if args[1] == "creature" {
+        creature18(&args[2], args[3].parse().unwrap(), args[4].parse().unwrap());
+        return;
+    }
+    #[cfg(primordia18)]
     if args[1] == "stages" {
         trials18(args[2].parse().unwrap(), args[3] == "2", args.get(4).map_or(1, |x| x.parse().unwrap()));
         return;
@@ -1341,6 +1346,8 @@ mod browser {
     static SEA:RefCell<World>=RefCell::new(World::new(1,0,Genome::plain()));
     static VIEW:RefCell<Vec<i32>>=RefCell::new(vec![0;EXTRA+8+N*3]);
     static SAVE:RefCell<Option<World>>=RefCell::new(None);
+    static GENES:RefCell<Vec<i32>>=RefCell::new(vec![0;65536]);
+    static ROLES:RefCell<Vec<i32>>=RefCell::new(vec![0;N*2]);
     }
     #[no_mangle]
     pub extern "C" fn start_basin(seed:u32,mode:usize,side:usize)->u32 {
@@ -1361,6 +1368,35 @@ mod browser {
             let next=passage12(&s.borrow(),mix9(seed,round+812));
             *s.borrow_mut()=next;
         })
+    }
+    // 65536 integers for encoded genomes, written by the page before `found`.
+    #[no_mangle]
+    pub extern "C" fn genes()->*mut i32 { GENES.with(|v| v.borrow_mut().as_mut_ptr()) }
+    #[no_mangle]
+    pub extern "C" fn found(seed:u32, mask:u32, flags:u32, first:u32, second:u32) {
+        let next=GENES.with(|v| {
+            let v=v.borrow();
+            let mut n=v.iter().copied();
+            // Eight founders per line fit the row they start in.
+            let mut read=|k:u32|(0..k.min(8)).map(|_|Genome::decode(&mut n)).collect::<Vec<_>>();
+            let (a,b)=(read(first),read(second));
+            found18(&a,&b,seed,mask,flags)
+        });
+        SEA.with(|s| *s.borrow_mut()=next);
+        SAVE.with(|s| *s.borrow_mut()=None)
+    }
+    // Allocation from -48 to 48 and founder line of each site.
+    #[no_mangle]
+    pub extern "C" fn roles()->*const i32 {
+        SEA.with(|s| ROLES.with(|v| {
+            let w=s.borrow();
+            let mut v=v.borrow_mut();
+            for (i,c) in w.cells.iter().enumerate() {
+                v[2*i]=c.as_ref().map_or(0,|c|c.effort(w.mask));
+                v[2*i+1]=c.as_ref().map_or(0,|c|c.root as i32);
+            }
+            v.as_ptr()
+        }))
     }
     #[no_mangle]
     pub extern "C" fn init(seed: u32, mask: u32) {
