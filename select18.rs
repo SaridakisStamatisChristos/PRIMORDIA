@@ -145,19 +145,28 @@ fn both_specialists_are_found_per_group() {
 }
 
 // Print the founders of one archived assay world for the live browser, with fingerprints.
-fn creature18(kind:&str, seed:u32, world:usize) {
+fn creature18(kind:&str, seed:u32, mut world:usize) {
     let wild=wild15(seed).unwrap();
-    let env=|salt|mix9(seed ^ (world as u32) << 8,salt);
+    let env=|world:usize,salt|mix9(seed ^ (world as u32) << 8,salt);
     let (a,b,at,mask,flags)=match kind {
-        "divider"=>(line17(seed,1,&wild,RELAY,true,true,200).unwrap()[world%DEMES].clone(),vec![],env(1740),RELAY,1|4),
-        "specialist"=>(evolve15(seed,3,&wild,1).unwrap()[world%DEMES].clone(),vec![],env(1530),RELAY|TRADE,4),
+        "divider"=>(line17(seed,1,&wild,RELAY,true,true,200).unwrap()[world%DEMES].clone(),vec![],env(world,1740),RELAY,1|4),
+        "specialist"=>(evolve15(seed,3,&wild,1).unwrap()[world%DEMES].clone(),vec![],env(world,1530),RELAY|TRADE,4),
         "twins"=>{
             let p=shared16(seed,1,&wild,RELAY|FAST,true,100).unwrap()[2*world].clone();
             (p.clone(),p,mix9(seed,1650+world as u32),RELAY|FAST,2|4)
         }
         "both"=>{
             let first=evolve15(seed,3,&wild,1).unwrap();
-            (line18(seed,1,&first,100).unwrap()[world%DEMES].clone(),vec![],env(1830),RELAY|TRADE,1|4|8)
+            let pop=line18(seed,1,&first,100).unwrap();
+            // World 32 asks for the assay world with the longest chain.
+            if world==32 {
+                world=(0..32).max_by_key(|&k|{
+                    let mut q=deme18(&pop[k%DEMES],env(k,1830),RELAY|TRADE,true,1);
+                    while q.tick<1000 && q.alive>0 {q.step()}
+                    q.obs.depth
+                }).unwrap();
+            }
+            (pop[world%DEMES].clone(),vec![],env(world,1830),RELAY|TRADE,1|4|8)
         }
         _=>panic!("unknown creature"),
     };
