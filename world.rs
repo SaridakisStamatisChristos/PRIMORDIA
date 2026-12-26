@@ -1217,6 +1217,11 @@ fn campaign(p: usize, k: u32) {
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     #[cfg(primordia19)]
+    if args[1] == "long19" {
+        long19(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap()));
+        return;
+    }
+    #[cfg(primordia19)]
     if args[1] == "open" {
         trials19(args[2].parse().unwrap(), args[3] == "2", args.get(4).map_or(1, |x| x.parse().unwrap()));
         return;

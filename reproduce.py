@@ -3,7 +3,8 @@
 Panels: A 4.0, B-I 5.0, J-O 6.0, P-R 6.1, S-X 7.0, 0-7 8.0, a-l 9.0,
 m-t 10.0, u 11.0 pilot, v 11.0 initial, w 11.0 repeat, x 12.0,
 y 13.0 twins, z 13.0 selection, 8 14.0, 9 15.0,
-@ 16.0, % 17.0, + 18.0.
+@ 16.0, % 17.0, + 18.0,
+= 19.0.
 """
 import argparse
 import csv
@@ -20,10 +21,11 @@ from export15 import split as split15
 from export16 import split as split16
 from export17 import split as split17
 from export18 import split as split18
+from export19 import split as split19
 
 ROOT = Path(__file__).resolve().parent
 SOURCES = ['baseline.mjs','core.wasm','engine.mjs','multicell.mjs','evolution.mjs',
-           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','arena12.rs','select13.rs','export13.py','select14.rs','export14.py','select15.rs','export15.py','select16.rs','export16.py','select17.rs','export17.py','select18.rs','export18.py','stage18.csv','lines18.csv','garden18.csv','meetings18.csv','donors17.csv','lines17.csv','chains17.csv','meetings17.csv','garden17.csv','donors16.csv','shared16.csv','clean16.csv','trade16.csv','meetings16.csv','chains16.csv','garden16.csv','roles16.csv','donors15.csv','lines15.csv','chains15.csv','rivals15.csv','garden15.csv','donors14.csv','lines14.csv','chains14.csv','rivals14.csv','garden14.csv','donors13.csv','twins13.csv','lines13.csv','duels13.csv','garden13.csv','chains13.csv','genes13.csv','fitness11.py','rust-toolchain.toml',
+           'observe.mjs','world.rs','tide.rs','mosaic.rs','shoal.rs', 'pulse.rs', 'loom.rs', 'relay.rs','arena12.rs','select13.rs','export13.py','select14.rs','export14.py','select15.rs','export15.py','select16.rs','export16.py','select17.rs','export17.py','select18.rs','export18.py','select19.rs','export19.py','sources19.csv','screen19.csv','land19.csv','garden19.csv','meetings19.csv','stage18.csv','lines18.csv','garden18.csv','meetings18.csv','donors17.csv','lines17.csv','chains17.csv','meetings17.csv','garden17.csv','donors16.csv','shared16.csv','clean16.csv','trade16.csv','meetings16.csv','chains16.csv','garden16.csv','roles16.csv','donors15.csv','lines15.csv','chains15.csv','rivals15.csv','garden15.csv','donors14.csv','lines14.csv','chains14.csv','rivals14.csv','garden14.csv','donors13.csv','twins13.csv','lines13.csv','duels13.csv','garden13.csv','chains13.csv','genes13.csv','fitness11.py','rust-toolchain.toml',
            'pulse.csv','loom.csv','relay.csv','confirmation11.csv','replication11.csv','donors12.csv','basin12.csv','shoal.csv','confirm.csv','mosaic.csv','extended.csv','estuary.csv','reference.csv','campaign.csv']
 
 # Source worlds per campaign that writes several rows for each seed.
@@ -62,6 +64,8 @@ def build(cache, panels):
         exe['cleave'] = rustc(cache / 'cleave',*[x for k in ('arena12',*(f'primordia{n}' for n in range(13,18))) for x in ('--cfg',k)])
     if '+' in panels:
         exe['stages'] = rustc(cache / 'stages',*[x for k in ('arena12',*(f'primordia{n}' for n in range(13,19))) for x in ('--cfg',k)])
+    if '=' in panels:
+        exe['open'] = rustc(cache / 'open',*[x for k in ('arena12',*(f'primordia{n}' for n in range(13,20))) for x in ('--cfg',k)])
     if 'v' in panels or 'w' in panels:
         # fitness11.py adds the clone arm and reproduction counts to a private copy.
         copy = cache / 'relay-source'
@@ -88,7 +92,7 @@ def clean(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX0123456789@%+abcdefghijklmnopqrstuvwxyz')
+    parser.add_argument('--panels', default='ABCDEFGHIJKLMNOPQRSTUVWX0123456789@%+=abcdefghijklmnopqrstuvwxyz')
     parser.add_argument('--seed', type=int)
     args = parser.parse_args()
     version = hashlib.sha256()
@@ -172,12 +176,14 @@ def main():
             if args.seed is None or seed == args.seed:
                 tasks.append((panel,seed,[binaries[name],*(word.format(seed) for word in command)],
                               '\n'.join(row for t in tables for row in t.get(seed,[]))))
-    if '+' in args.panels:
-        tables = [rows_by_seed(name+'.csv') for name in split18('',False)]
+    for panel, name, splitter, word in [('+','stages',split18,'stages'),('=','open',split19,'open')]:
+        if panel not in args.panels:
+            continue
+        tables = [rows_by_seed(table+'.csv') for table in splitter('',False)]
         for seed, (source,) in tables[0].items():
             if args.seed is None or seed == args.seed:
                 stage = '2' if source.endswith(',1') else '1'
-                tasks.append(('+',seed,[binaries['stages'],'stages',str(seed),stage],
+                tasks.append((panel,seed,[binaries[name],word,str(seed),stage],
                               '\n'.join(row for t in tables for row in t.get(seed,[]))))
     if not tasks:
         parser.error('No matching worlds')
@@ -190,8 +196,8 @@ def main():
         actual = subprocess.check_output(command,cwd=ROOT,text=True).strip()
         if panel in '89@%':
             actual = '\n'.join(row for rows in {'8': split14, '9': split15, '@': split16, '%': split17}[panel](actual).values() for row in rows)
-        elif panel == '+':
-            actual = '\n'.join(row for rows in split18(actual,command[-1] == '2').values() for row in rows)
+        elif panel in '+=':
+            actual = '\n'.join(row for rows in {'+': split18, '=': split19}[panel](actual,command[-1] == '2').values() for row in rows)
         elif panel not in 'yz':
             actual = clean(actual)
         if panel in 'yz':

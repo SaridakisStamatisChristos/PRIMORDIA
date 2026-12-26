@@ -110,6 +110,21 @@ fn trials19(seed:u32, second:bool, shrink:u32) {
     }}}
 }
 
+// Follow-up. Open basins for 300,000 ticks, with exchange open or blocked. The first 60,000
+// ticks with exchange open repeat arm 0.
+fn long19(seed:u32, shrink:u32) {
+    let Some((_,made))=breed19(seed,shrink) else {return};
+    for blocked in 0..2 {
+        let mask=RELAY|TRADE|[0,NO_SWAP][blocked];
+        let mut land:Vec<_>=made.iter().enumerate()
+            .map(|(k,p)|deme18(p,mix9(seed ^ (k as u32) << 8,1920),mask,true,1)).collect();
+        for g in 1..=500/shrink {
+            for q in &mut land { for _ in 0..600 { if q.alive==0 {break} q.step(); } }
+            if g%10==0 { print!("LONG"); report19(seed,blocked,g,&land); }
+        }
+    }
+}
+
 #[test]
 fn open_worlds_repeat_and_keep_founder_numbers() {
     let mut g=Genome::plain();
