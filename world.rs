@@ -221,6 +221,8 @@ struct Observer {
     // Body rule, 15.0. Parents need four cells and only pieces of two or more count.
     // It changes what is recorded, never what cells do.
     strict: bool,
+    // Extra cells required per fragment beyond two, 18.0. Parents need twice the fragment size.
+    extra: usize,
     rejected: u32,
     survey: Survey,
     intact_splits: u32,
@@ -946,8 +948,8 @@ impl World {
             }
             pieces.reverse();
             if o.strict {
-                pieces.retain(|p: &(u32, usize)| p.1 >= 2);
-                if parent.size < 4 || pieces.len() < 2 {
+                pieces.retain(|p: &(u32, usize)| p.1 >= 2 + o.extra);
+                if parent.size < 4 + 2 * o.extra || pieces.len() < 2 {
                     o.rejected += 1;
                     continue;
                 }
@@ -1214,6 +1216,11 @@ fn campaign(p: usize, k: u32) {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    #[cfg(primordia18)]
+    if args[1] == "stages" {
+        trials18(args[2].parse().unwrap(), args[3] == "2", args.get(4).map_or(1, |x| x.parse().unwrap()));
+        return;
+    }
     #[cfg(primordia17)]
     if args[1] == "cleave" {
         trials17(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap()));
@@ -1674,3 +1681,6 @@ include!("select16.rs");
 
 #[cfg(primordia17)]
 include!("select17.rs");
+
+#[cfg(primordia18)]
+include!("select18.rs");
