@@ -1,6 +1,6 @@
 # PRIMORDIA 19.0 · Open water
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Run evolved creatures](https://saridakisstamatischristos.github.io/PRIMORDIA/?creatures=1) · [Frozen plan](PLAN19.md) · [Follow-up plan](PLAN19B.md) · [Room for two 18.0 and earlier](ROOM.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Run evolved creatures](https://saridakisstamatischristos.github.io/PRIMORDIA/?creatures=1) · [Frozen plan](PLAN19.md) · [Follow-up plan](PLAN19B.md) · [Missing control 20.0](CONTROL.md) · [Room for two 18.0 and earlier](ROOM.md)
 
 **Evolved specialists can last in the wild.** Every earlier milestone relied on artificial selection. Here breeding stops, and nobody scores worlds or picks parents. After 300,000 ticks in open basins, 21% of groups still held both specialists where cells can share, against 1% where sharing is blocked. We had predicted that specialists would disappear. Controlled division and life in groups survived in every source. **None of this shows that specialists arise without breeding.** From the unbred ancestor they did not.
 
@@ -72,7 +72,7 @@ Specialists declined early and then nearly leveled off. The sources split into t
 ## What we learned
 
 - **Sharing is what holds specialists in place.** Without it they fell to 3% within 30,000 ticks. This is natural selection for division of labor within these worlds, on founders that breeding supplied.
-- **The world decides which body wins.** Where any group can found a pool, small fast dividers take over and specialists vanish, as under the four-cell rule in [18.0](ROOM.md). Where only large bodies cross, bodies average 6.6 cells instead of 2.6. Left alone in open basins they reach 10.8.
+- **The world decides which body wins.** Where any group can found a pool, small fast dividers take over and specialists vanish, as under the four-cell rule in [18.0](ROOM.md). A [later control](CONTROL.md) shows that controlled division, not small size alone, ended them there. Where only large bodies cross, bodies average 6.6 cells instead of 2.6. Left alone in open basins they reach 10.8.
 - **Breeding made poor competitors.** After 60,000 ticks in the open, survivors beat the bred line they came from, 235 cells to 36.
 - **Bodies in the open cycle less.** Six-cell cycles fell from 90 to 25 per world. Long chains were a product of breeding for them.
 
@@ -100,7 +100,7 @@ An entered source takes about nine minutes on one core and its long run about tw
 
 **Data.** [Sources](sources19.csv) · [Screen](screen19.csv) · [Open worlds over time](land19.csv) · [Garden](garden19.csv) · [Meetings](meetings19.csv) · [Long run](long19.csv) · [Live founders](creatures18.json). Arms are numbered as in the [plan](PLAN19.md), with 5 for the bred line.
 
-`reproduce.py` reruns the main campaigns from 5.0 to 19.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
+`reproduce.py` reruns the main campaigns from 5.0 to 20.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
 
 ## License
 
