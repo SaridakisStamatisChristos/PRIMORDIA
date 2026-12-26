@@ -125,6 +125,25 @@ fn long19(seed:u32, shrink:u32) {
     }
 }
 
+// Founders left by the open basins of one source, for the live browser.
+fn creature19(seed:u32, world:usize) {
+    let (_,made)=breed19(seed,1).unwrap();
+    let pop=open19(seed,0,&made,100).unwrap();
+    let p=&pop[world%pop.len()];
+    let at=mix9(seed ^ (world as u32) << 8,1940);
+    let mut q=found18(p,&[],at,RELAY|TRADE,1|4|8);
+    let mut check=Vec::new();
+    for t in [0,300,1200] {
+        while q.tick<t && q.alive>0 {q.step()}
+        let (n,d)=divided14(&q);
+        eprintln!("tick {t} alive {} groups {n} divided {d}",q.alive);
+        check.push(format!("[{t},{},{}]",digest(&q),q.obs.depth));
+    }
+    let text=p.iter().map(|g|format!("{:?}",g.encode())).collect::<Vec<_>>().join(",").replace(' ',"");
+    println!("CREATURE{{\"kind\":\"open\",\"source\":{seed},\"seed\":{at},\"mask\":{},\"flags\":13,\"first\":[{text}],\"second\":[],\"check\":[{}]}}",
+        RELAY|TRADE,check.join(","));
+}
+
 #[test]
 fn open_worlds_repeat_and_keep_founder_numbers() {
     let mut g=Genome::plain();
