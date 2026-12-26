@@ -6,7 +6,8 @@ fn deme18(p:&Propagule, seed:u32, mask:u32, on:bool, extra:usize)->World {
 }
 
 // Second-stage lines: extra fragment cells required by the breeding rule, release enabled.
-const LINES18: [(usize,bool); 4] = [(0,true),(1,true),(2,true),(1,false)];
+// Entry 4 restates stage one. Entry 5 is the 20.0 control, the four-cell rule without release.
+const LINES18: [(usize,bool); 6] = [(0,true),(1,true),(2,true),(1,false),(0,false),(0,false)];
 
 fn line18(seed:u32, line:usize, start:&[Propagule], generations:u32)->Option<Vec<Propagule>> {
     let (extra,on)=LINES18[line];
