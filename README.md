@@ -1,89 +1,106 @@
-# PRIMORDIA 18.0 · Room for two
+# PRIMORDIA 19.0 · Open water
 
-[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Run evolved creatures](https://saridakisstamatischristos.github.io/PRIMORDIA/?creatures=1) · [Frozen plan](PLAN18.md) · [Cleavage 17.0 and earlier](CLEAVAGE.md)
+[Play](https://saridakisstamatischristos.github.io/PRIMORDIA/) · [Run evolved creatures](https://saridakisstamatischristos.github.io/PRIMORDIA/?creatures=1) · [Frozen plan](PLAN19.md) · [Follow-up plan](PLAN19B.md) · [Room for two 18.0 and earlier](ROOM.md)
 
-**Bodies can divide on purpose and keep their specialists, if they are given room.** In 17.0 controlled division wiped out division of labor. Here lines that already had specialists gained the ability to release bonds. Rewarding bodies of four cells destroyed the specialists again. Rewarding bodies of six kept them, and 64% of completed cycles came from parents holding both kinds. **You can now run these creatures live in the browser.**
+**Evolved specialists can last in the wild.** Every earlier milestone relied on artificial selection. Here breeding stops, and nobody scores worlds or picks parents. After 300,000 ticks in open basins, 21% of groups still held both specialists where cells can share, against 1% where sharing is blocked. We had predicted that specialists would disappear. Controlled division and life in groups survived in every source. **None of this shows that specialists arise without breeding.** From the unbred ancestor they did not.
 
 | Question | Frozen criterion | Result |
 |---|---|---|
-| Do larger bodies protect specialists? | More divided groups under the six-cell rule than the four-cell rule | **Met.** 38.3% against 1.1% |
-| Both in one body | Also needs release and exchange, and 25% of cycles from parents with both specialists | **Met.** 64.2% |
-| Longer chains | Release lengthens six-cell chains | **Met.** 8.5 against 5.9. Best 17, not 20 |
-
-All six planned tests passed.
+| Do specialists survive in open basins? | 10% of groups on average and in half of the sources | **Yes** at 60,000 ticks, 25.2%, 9 of 12 |
+| Do they last five times longer? | Same bar at 246,000–300,000 ticks | **Yes, just.** 21.3%, 6 of 12 |
+| Does sharing keep them? | More with exchange open than blocked | **Yes**, in all 12 sources |
+| Do they survive in short-lived pools? | Same bar | **No.** 0.7% if any group can cross, 13.6% but only 5 of 12 if only large bodies can |
+| Do they arise in the open? | Same bar from the unbred ancestor | **No.** 0.1% |
+| Does controlled division survive? | Release still adds cycles | **Yes**, in all 12 sources |
+| Does living in groups survive? | Survivors beat their solitary twins | **Yes**, 267 v 3 cells |
 
 ## Design
 
-**Stage one** rebred the 15.0 specialists from new sources: trade-off world, no bond release, 100 generations. The first 12 sources with at least 10% divided groups went on. It took 22 sources, so 12 of 22 is this screen's pass rate and not part of any test.
+Sources were bred as in 18.0 and entered if at least 10% of their groups were divided after both steps. It took 45 sources to find 12. Breeding ends there.
 
-**Stage two** bred four lines from each set of founders for another 100 generations. They share draws and environments and differ in the smallest body that counts: a parent of four, six or eight cells splitting into two fragments of at least half that size. Release genes start at zero.
+**Open basins** run alone from one founding group each. **Pools** dry up every 600 ticks, and each new pool gets one group drawn by lot from all sixteen. In some arms only bodies of six or more cells can make the crossing. That is a condition of the world that we chose, and it favors larger bodies, but no one scores or ranks anything.
 
-## Planned tests
+## Planned tests at 60,000 ticks
 
-One value per source, two-sided exact sign flips, one Holm family of six at 5%. Every line is measured in 32 unseen worlds under the same six-cell rule.
+One value per source, two-sided exact sign flips, one Holm family of seven at 5%.
 
 | Test | n | First | Second | Difference | Sources up | Raw p | Holm p |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Divided groups %, six-cell v four-cell rule | 12 | 38.28 | 1.104 | 37.17 | 10 | 0.003418 | 0.007812 |
-| Divided groups %, eight-cell v four-cell rule | 12 | 37.82 | 1.104 | 36.71 | 11 | 0.0009766 | 0.004883 |
-| Longest six-cell chain, release v no release | 12 | 8.5 | 5.917 | 2.583 | 9 | 0.003906 | 0.007812 |
-| Six-cell cycles per world, release on v disabled | 12 | 78.79 | 30.18 | 48.62 | 12 | 0.0004883 | 0.00293 |
-| Six-cell cycles per world, exchange on v cut | 12 | 78.79 | 54.83 | 23.96 | 10 | 0.001953 | 0.007812 |
-| Meetings, line v exchange-cut twin, cells | 12 | 179.7 | 52.55 | 127.1 | 10 | 0.001953 | 0.007812 |
+| Divided groups %, open basins v bred line | 12 | 25.21 | 61.82 | -36.6 | 0 | 0.0004883 | 0.003418 |
+| Divided groups %, large-body pools v bred line | 12 | 13.58 | 61.82 | -48.24 | 0 | 0.0004883 | 0.003418 |
+| Divided groups %, large-body pools, exchange open v blocked | 12 | 13.58 | 0.515 | 13.06 | 8 | 0.007812 | 0.007812 |
+| Mean mature body, large-body v any-group pools | 12 | 6.571 | 2.643 | 3.928 | 12 | 0.0004883 | 0.003418 |
+| Four-cell cycles per world, any-group pools, release on v disabled | 12 | 157.7 | 38.9 | 118.8 | 12 | 0.0004883 | 0.003418 |
+| Cells, open-basin survivors v solitary twins | 12 | 267.2 | 3.209 | 264 | 12 | 0.0004883 | 0.003418 |
+| Cells, open-basin survivors v bred line | 12 | 235 | 36.17 | 198.8 | 12 | 0.0004883 | 0.003418 |
 
-## What happened
+| Line | Divided groups % | Sources at 10%+ | Mean mature body | Six-cell cycles per world | Exchange cut | Four-cell cycles per world | Release disabled |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Bred line | 61.8 | 12/12 | 4.32 | 90.2 | 59.3 | 129.7 | 54.7 |
+| Open basins | 25.2 | 9/12 | 5.50 | 25.3 | 21.7 | 59.2 | 32.7 |
+| Pools, any group | 0.7 | 0/12 | 2.64 | 2.9 | 2.8 | 157.7 | 38.9 |
+| Pools, six cells or more | 13.6 | 5/12 | 6.57 | 20.4 | 17.7 | 45.3 | 32.0 |
+| Same, exchange blocked | 0.5 | 0/12 | 6.65 | 18.9 | 19.1 | 40.7 | 26.6 |
+| Same, from the unbred ancestor | 0.1 | 0/12 | 6.85 | 8.4 | 8.3 | 23.4 | 21.1 |
 
-| Line | Divided groups % | Sources at 10%+ | Six-cell cycles per world | Exchange cut | Release disabled | Cycles from parents with both % | Best chain | Mean mature group | Lifelong roles % |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Stage one | 37.1 | 12/12 | 37.3 | — | — | 83.6 | 6 | 4.24 | 24.3 |
-| Four-cell rule | 1.1 | 0/12 | 0.7 | 0.7 | 22.6 | 0.8 | 3 | 2.48 | 10.7 |
-| Six-cell rule | 38.3 | 9/12 | 78.8 | 54.8 | 30.2 | 64.2 | 17 | 4.17 | 35.0 |
-| Eight-cell rule | 37.8 | 9/12 | 45.7 | 31.5 | 32.8 | 62.2 | 8 | 5.79 | 33.6 |
-| Six-cell rule, no release | 49.5 | 11/12 | 44.1 | 29.8 | — | 85.4 | 7 | 5.17 | 33.4 |
+| Divided groups % by period of 600 ticks | 1 | 5 | 10 | 20 | 40 | 60 | 80 | 100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Open basins | 61.0 | 59.8 | 52.1 | 42.9 | 34.6 | 31.8 | 28.0 | 27.6 |
+| Pools, any group | 61.0 | 47.5 | 38.5 | 25.0 | 3.8 | 2.1 | 0.8 | 0.6 |
+| Pools, six cells or more | 61.0 | 59.0 | 52.1 | 44.6 | 28.7 | 21.2 | 19.9 | 12.7 |
+| Same, exchange blocked | 42.6 | 27.7 | 21.7 | 11.5 | 5.5 | 0.4 | 0.2 | 0.4 |
+| Same, from the unbred ancestor | 0.6 | 1.5 | 1.8 | 1.7 | 1.2 | 0.6 | 0.2 | 0.1 |
 
-- **The four-cell rule** evolved the strongest release and ended specialists in all 12 sources. Its small bodies make almost no six-cell cycles.
-- **The six-cell rule** evolved release in 11 of 12 sources and kept specialists above 10% in 9. Switching release off in the same genomes costs 62% of cycles. Cutting exchange costs 30%.
-- **The eight-cell rule** also kept specialists, but release was not consistently favored.
-- **Specialists explain the exchange benefit.** In the two six-cell sources that lost them completely, 24009 and 24015, exchange no longer changed cycles or meetings. In the other ten it helped every time (unplanned observation).
-- **Release still has a cost.** Without it, 49.5% of groups stay divided.
-- **Roles last longer.** 35% of committed cells spend four fifths of life in one role without reversing, against 24% after stage one. This is still short of the 50% bar of 16.0 and was not tested.
+## Do they last?
 
-Mean release genes in the last generation, energy, bonds, mark
-Four-cell -2.6 (up in 5/12) 48.4 (up in 12/12) -9.3 (up in 6/12)
-Six-cell 4.3 (up in 9/12) 28.0 (up in 11/12) 8.4 (up in 8/12)
-Eight-cell 7.1 (up in 10/12) -15.2 (up in 5/12) 8.7 (up in 7/12)
+The share was still falling at 60,000 ticks, so a second plan was frozen before a longer run. It made no prediction.
+
+| Test | n | First | Second | Difference | Sources up | Raw p | Holm p |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Late share %, exchange open v blocked | 12 | 21.32 | 1.001 | 20.32 | 12 | 0.0004883 | 0.0009766 |
+| Late v early share %, exchange open | 12 | 21.32 | 29.49 | -8.168 | 1 | 0.001465 | 0.001465 |
+
+| Divided groups %, thousand ticks | 6 | 30 | 60 | 120 | 180 | 240 | 300 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Exchange open | 52.1 | 33.0 | 27.6 | 21.6 | 22.5 | 21.0 | 18.8 |
+| Exchange blocked | 19.0 | 3.3 | 2.0 | 1.3 | 1.4 | 1.2 | 1.0 |
+
+Sources at 10%+ late: open 6/12, blocked 0/12. Late share by source, open: 7.9, 7.3, 22.9, 40.1, 39.3, 51.0, 39.3, 0.8, 1.9, 0.2, 44.4, 0.7
+
+Specialists declined early and then nearly leveled off. The sources split into two kinds: eight keep between 7% and 51%, and four end below 2%. The 10% bar was met by exactly half of the sources, the least the plan allowed.
+
+## What we learned
+
+- **Sharing is what holds specialists in place.** Without it they fell to 3% within 30,000 ticks. This is natural selection for division of labor within these worlds, on founders that breeding supplied.
+- **The world decides which body wins.** Where any group can found a pool, small fast dividers take over and specialists vanish, as under the four-cell rule in [18.0](ROOM.md). Where only large bodies cross, bodies average 6.6 cells instead of 2.6. Left alone in open basins they reach 10.8.
+- **Breeding made poor competitors.** After 60,000 ticks in the open, survivors beat the bred line they came from, 235 cells to 36.
+- **Bodies in the open cycle less.** Six-cell cycles fell from 90 to 25 per world. Long chains were a product of breeding for them.
 
 ## Limits
 
-- The question was whether specialists can survive controlled division. Sources were chosen because they had specialists. From scratch, both together were not seen in pilots.
-- The experiment decides which body size counts. Nothing here shows that larger bodies would win without that reward.
-- The best chain has 17 cycles under the six-cell rule. Twenty remains open for bodies of this size.
-- Pilot sources shaped the design and are excluded. An eight-cell rule from scratch gave chains of 4 to 6 in pilots.
-
-## The live engine
-
-`world.wasm` now includes the trade-off world, bond release, solitary twins and the body rules, and can start from evolved genomes. **Run creatures** offers four: these dividing specialists, the 17.0 dividers, the 15.0 specialists and the 16.0 twins. The recorded worlds match the native engine by fingerprint to tick 1,200, which [verify18.mjs](verify18.mjs) checks. In the recorded worlds the dividers reach 20 body cycles and the dividing specialists 17. Those worlds were picked for their long chains. In 20 new worlds the dividing specialists reached 3 to 9 and died out twice.
-
-All earlier recordings still replay on the new engine.
+- Specialists were bred first. The open world kept them in some sources and did not create them in any.
+- Sources were screened for specialists. The results describe such lines, not evolution in general.
+- The follow-up was designed after seeing the first results, on the same 12 sources, and its exchange-open arm continues runs already seen. Its last 240,000 ticks and the blocked arm were new.
+- The basins are small, 384 sites, and closed to each other. "Lasting" means 300,000 ticks, not forever, and the share at the end is still slightly lower than midway.
 
 ## Reproduce
 
 ```sh
-FLAGS="--cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18"
-rustc --edition 2021 -O $FLAGS --test world.rs -o /tmp/tests18
-/tmp/tests18
-python3 stats18.py
-python3 reproduce.py --panels + --jobs 4
-node verify18.mjs
-rustc --edition 2021 -O $FLAGS world.rs -o /tmp/world18
-/tmp/world18 creature both 24010 32
+FLAGS="--cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 --cfg primordia19"
+rustc --edition 2021 -O $FLAGS --test world.rs -o /tmp/tests19
+/tmp/tests19
+python3 stats19.py
+python3 long19.py
+python3 reproduce.py --panels = --jobs 4
+rustc --edition 2021 -O $FLAGS world.rs -o /tmp/world19
+/tmp/world19 long19 25001 | grep '^LONG'
 ```
 
-A stage-two source takes about six minutes on one core. [export18.py](export18.py) names every column.
+An entered source takes about nine minutes on one core and its long run about twelve. [export19.py](export19.py) and [long19.py](long19.py) name every column.
 
-**Data.** [Screen](stage18.csv) · [Generations](lines18.csv) · [Garden](garden18.csv) · [Meetings](meetings18.csv) · [Live founders](creatures18.json). Lines are 0 to 3 as in the [plan](PLAN18.md) and 4 for stage one. Assays are 0 as bred, 1 exchange cut and 2 release disabled.
+**Data.** [Sources](sources19.csv) · [Screen](screen19.csv) · [Open worlds over time](land19.csv) · [Garden](garden19.csv) · [Meetings](meetings19.csv) · [Long run](long19.csv) · [Live founders](creatures18.json). Arms are numbered as in the [plan](PLAN19.md), with 5 for the bred line.
 
-`reproduce.py` reruns the main campaigns from 5.0 to 18.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
+`reproduce.py` reruns the main campaigns from 5.0 to 19.0 and the 4.0 reference worlds, comparing every row. For example, `python3 reproduce.py --panels x --seed 16001` checks one Basin source. Its header lists the panel letters. `rust-toolchain.toml` and `package-lock.json` pin the compiler and the browser test driver.
 
 ## License
 

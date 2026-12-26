@@ -2,7 +2,7 @@ name: Browser engine
 # Builds world.wasm with the pinned compiler and prints it, for hosts without the target.
 on:
   push:
-    branches: [feature/primordia-18]
+    branches: ["feature/**"]
     paths: ['.github/workflows/wasm.yml', 'world.rs', 'loom.rs', 'arena12.rs']
   workflow_dispatch:
 permissions:
