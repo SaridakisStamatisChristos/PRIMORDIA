@@ -97,3 +97,12 @@ dialog p{font-size:14px}
 
 #chart17{width:100%;background:#061316;border-radius:12px}
 #lab17 h3{margin:18px 0 0;font-size:15px}
+
+.card18{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.card18 h3{margin:0 0 4px;font-size:16px}
+.card18 p{margin:0 0 10px}
+.card18 .bar{justify-content:flex-start}
+#key18{color:#7d9ba1}
+
+#chart18{width:100%;background:#061316;border-radius:12px}
+#lab18 h3{margin:18px 0 0;font-size:15px}

@@ -1,0 +1,18 @@
+name: Browser engine
+# Builds world.wasm with the pinned compiler and prints it, for hosts without the target.
+on:
+  push:
+    branches: [feature/primordia-18]
+    paths: ['.github/workflows/wasm.yml', 'world.rs', 'loom.rs', 'arena12.rs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/world.wasm
+          sha256sum /tmp/world.wasm | sed 's/^/SUM/'
+          base64 -w 3000 /tmp/world.wasm | sed 's/^/WASM/'

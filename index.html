@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRIMORDIA 17.0 · Cleavage</title>
+<title>PRIMORDIA 18.0 · Room for two</title>
 <meta name="theme-color" content="#061518"><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest">
 <script>if(/(?:^|[?&])(replay|seed)=/.test(location.search))location.replace('./classic.html'+location.search)</script>
 <link rel="stylesheet" href="reef.css"></head>
 <body>
-<header><img alt="" src="icon.svg" width="38"><strong>PRIMORDIA</strong><small>17.0</small><span></span>
-<a href="classic.html">4.0 sandbox</a><button id="info">Guide</button><button id="research">5.0 data</button><button id="estuary">6.0 data</button><button id="mosaic">7.0 data</button><button id="shoal">8.0 data</button><button id="pulse9">9.0 data</button><button id="loom">10.0 results</button><button id="relay">11.0 results</button><button id="basin">12.0 results</button><button id="lineage">13.0 results</button><button id="threshold">14.0 results</button><button id="bodies">15.0 results</button><button id="common">16.0 results</button><button class="primary" id="cleavage">17.0 results</button></header>
+<header><img alt="" src="icon.svg" width="38"><strong>PRIMORDIA</strong><small>18.0</small><span></span>
+<a href="classic.html">4.0 sandbox</a><button class="primary" id="live">Run creatures</button><button id="info">Guide</button><button id="research">5.0 data</button><button id="estuary">6.0 data</button><button id="mosaic">7.0 data</button><button id="shoal">8.0 data</button><button id="pulse9">9.0 data</button><button id="loom">10.0 results</button><button id="relay">11.0 results</button><button id="basin">12.0 results</button><button id="lineage">13.0 results</button><button id="threshold">14.0 results</button><button id="bodies">15.0 results</button><button id="common">16.0 results</button><button id="cleavage">17.0 results</button><button class="primary" id="room">18.0 results</button></header>
 <main><section>
 <div class="bar"><div><small id="status">Loading Rust engine</small><h1 id="name">Tidal basin</h1></div>
 <div class="bar rates"><button id="play" aria-label="Pause">Ⅱ</button><button id="step" title="Single tick">+1</button><button data-rate="1" class="on">1×</button><button data-rate="8">8×</button><button data-rate="40">40×</button><button data-rate="0" title="Adaptive fast forward">Max</button></div></div>
@@ -15,7 +15,7 @@
 <div id="water"><canvas id="ocean" width="1440" height="960" aria-label="Simulation grid. Select a location for inspection."></canvas></div>
 <div class="biomes" id="biomes"><span>↖ Sun shelf</span><span>↗ Mineral inlet</span><span>↙ Lagoon</span><span>↘ Deep vent</span></div>
 <div class="bar legend"><span><i></i> Cell <i></i> Bonded <i></i> Link</span><span id="clock"></span></div>
-<div class="bar controls"><select aria-label="Environmental field" id="field"><option value="-1">Habitat</option><option>Light</option><option>Minerals</option><option>Oxygen</option><option>Waste</option><option>Heat</option><option>Organic carbon</option><option>Signal</option><option>Sediment</option><option>Pool A</option><option>Pool B</option><option>Developmental mark</option><option>Recent activity</option></select>
+<div class="bar controls"><select aria-label="Environmental field" id="field"><option value="-1">Habitat</option><option>Light</option><option>Minerals</option><option>Oxygen</option><option>Waste</option><option>Heat</option><option>Organic carbon</option><option>Signal</option><option>Sediment</option><option>Pool A</option><option>Pool B</option><option>Developmental mark</option><option>Recent activity</option><option disabled>Role</option><option disabled>Founding line</option></select>
 <button class="on" data-tool="0">Inspect</button><button data-tool="1">Feed</button><button data-tool="2">Remove</button>
 <button id="save">Checkpoint</button><button id="load" disabled>Restore</button></div>
 <div class="bar speed"><button id="extended">Long runs</button><span id="pace"></span><button id="skip">+10,000 ticks</button></div>
@@ -27,6 +27,7 @@
 <div class="bar"><b id="total">—</b><span id="living"></span></div>
 <canvas id="trend" width="580" height="110" aria-label="Recent population samples"></canvas>
 <div id="counts"></div><div id="flow"></div></article>
+<article id="creature18" hidden><small>Live creature</small><div id="tally18"></div><p id="key18" hidden></p><button id="live2">Change creature</button></article>
 <article id="labor"><small>Division of labor · 16 ticks</small><div id="laborStats"></div><button id="activity">Map activity</button> <button class="primary" id="record10">Watch lineage</button><p id="key10" hidden>Mint cells exported at least twice without dividing. Gold cells divided without exporting. Grey shows all other activity.</p></article>
 <article id="support"><small>Reef mechanics</small><div id="mechanics"></div><button class="primary" id="record8">8.0 record</button></article>
 <article id="study"><div class="bar"><small>Selection</small><button id="analyze">Inspect</button></div><div id="levels"></div></article>
@@ -40,4 +41,4 @@
 </aside></main>
 <dialog id="modal"><form method="dialog"><button>Close</button></form><div id="content"></div></dialog>
 <script type="module" src="reef.mjs"></script>
-<script type="module" src="relay.mjs"></script><script type="module" src="basin.mjs"></script><script type="module" src="lineage13.mjs"></script><script type="module" src="threshold14.mjs"></script><script type="module" src="bodies15.mjs"></script><script type="module" src="common16.mjs"></script><script type="module" src="cleavage17.mjs"></script></body></html>
+<script type="module" src="relay.mjs"></script><script type="module" src="basin.mjs"></script><script type="module" src="lineage13.mjs"></script><script type="module" src="threshold14.mjs"></script><script type="module" src="bodies15.mjs"></script><script type="module" src="common16.mjs"></script><script type="module" src="cleavage17.mjs"></script><script type="module" src="live18.mjs"></script><script type="module" src="room18.mjs"></script></body></html>

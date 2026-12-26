@@ -1,9 +1,11 @@
+import {found} from './creature18.mjs'
 const $=id=>document.getElementById(id)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 const {instance:{exports:core}}=await WebAssembly.instantiate(await (await fetch('./world.wasm')).arrayBuffer())
 const canvas=$('ocean'), gl=canvas.getContext('webgl2',{alpha:false})
 const get=()=>{const p=core.view();return new Int32Array(core.memory.buffer,p,13896+384*3)}
 let mapOpen=true
+let creature=null
 let selected=-1,field=-1,tool=0,playing=true,rate=1,history=[],watch=false,saved,edited=false
 function renderer(){
  if(!gl){
@@ -17,7 +19,7 @@ function renderer(){
  if(a[p+7]){
  ctx.strokeStyle='#ffbf62';ctx.lineWidth=4
  for(let d=0;d<4;d++)if(a[p+12]&(1<<d)){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+[30,0,-30,0][d],y+[0,30,0,-30][d]);ctx.stroke()}
- ctx.fillStyle=field===11?['#719299','#73f5ce','#ffbf62'][metric(a,i)]:a[p+12]?'#caabff':'#73f5ce';ctx.beginPath();ctx.ellipse(x,y,a[p+14]*.42,a[p+15]*.42,0,0,7);ctx.fill()
+ ctx.fillStyle=field>=11?['#719299','#73f5ce','#ffbf62'][metric(a,i)]:a[p+12]?'#caabff':'#73f5ce';ctx.beginPath();ctx.ellipse(x,y,a[p+14]*.42,a[p+15]*.42,0,0,7);ctx.fill()
  }
  if(i===selected){ctx.strokeStyle='white';ctx.strokeRect(x-27,y-27,54,54)}
  }
@@ -62,7 +64,7 @@ function renderer(){
  vec2 z=p/clamp(vec2(at(q,14),at(q,15))*.008,vec2(.13),vec2(.44));
  float r=length(z)+.037*sin(5.*atan(z.y,z.x)+seed);
  vec3 ink=b==0?vec3(.31,.97,.78):vec3(.78,.61,1.);
- if(field==11)ink=at(q,27)==1?vec3(.31,.97,.78):at(q,27)==2?vec3(1.,.75,.31):vec3(.44,.57,.60);
+ if(field>=11)ink=at(q,27)==1?vec3(.31,.97,.78):at(q,27)==2?vec3(1.,.75,.31):vec3(.44,.57,.60);
  if(focus==at(q,16))ink=vec3(1.,.77,.3);
  float e=float(at(q,10))/150.;
  col+=ink*.14*exp(-r*r);
@@ -103,7 +105,11 @@ function renderer(){
  }
 }
 const census=11552,traits=11584
+let roles
 function metric(a,i){
+ // Role: 1 makes A, 2 makes B. Line: founder group 1 or 2.
+ if(field===12){const x=roles[2*i];return x>=24?1:x<=-24?2:0}
+ if(field===13)return roles[2*i+1]
  if(!(a[16]&1024))return 0
  if(field<0)return a[16]&8192?0:1+Number(i%24>=12)+2*Number(i>=192)
  if(field===11)return a[13896+3*i]
@@ -119,10 +125,16 @@ function pause(p=true){
  $('pace').textContent=p?'Paused':''
  playing=!p;$('play').textContent=p?'▶':'Ⅱ';$('play').ariaLabel=p?'Play':'Pause'}
 function show(){
- const a=get();draw(a)
+ const a=get()
+ if(field>=12){const p=core.roles();roles=new Int32Array(core.memory.buffer,p,768)}
+ draw(a)
  const loom=!!(a[16]&8388608)
  $('labor').hidden=!loom
  $('key10').hidden=field!==11
+ $('key18').hidden=field<12
+ $('key18').textContent=field===12?'Mint cells put most effort into reserve A. Gold cells put it into B. Grey cells do both.':'Mint and gold show the two founding lines.'
+ $('creature18').hidden=!creature
+ if(creature){const best=a[7];$('tally18').innerHTML=lines({[creature.flags&24?'Best chain, 6-cell bodies':creature.flags&4?'Best chain, 4-cell bodies':'Best chain']:best+' / 20'})}
  if(loom)$('laborStats').innerHTML=lines({'Groups showing both activities':a[13888],'Repeating fragments':a[13890]+' / '+a[13889],'Best repeat chain':a[13891]+' / 20'})
  const reef=!!(a[16]&32768)
  $('support').hidden=$('bed').hidden=!reef
@@ -148,12 +160,12 @@ function show(){
  $('surge').classList.toggle('high',!!a[28])
  $('flow').innerHTML=tide?lines({'Washed out':a[26],'Carbon released':a[27]}):''
  const has=selected>=0&&a[32+24*selected+16]
- $('probe').disabled=edited||!!(a[16]&32)||!a[1]
- $('hint').textContent=edited?'Restart for a reproducible comparison.':a[16]&32?'Adhesion is already disabled.':has?'Track group '+has+' for 600 ticks.':'Select a cell or use the largest current group.'
+ $('probe').disabled=!!creature||edited||!!(a[16]&32)||!a[1]
+ $('hint').textContent=creature?'Comparisons need a seeded world.':edited?'Restart for a reproducible comparison.':a[16]&32?'Adhesion is already disabled.':has?'Track group '+has+' for 600 ticks.':'Select a cell or use the largest current group.'
 
  if(!a[1])pause()
  $('status').textContent=(!a[1]?'Extinct':playing?'Live':'Paused')+' · '+(gl?'WebGL2':'Canvas')+(edited?' · edited':'')
- $('name').textContent=watch?'Family 30':(a[16]&402653184?'Basin ':loom?'Loom ':a[16]&4194304?'Pulse ':reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
+ $('name').textContent=watch?'Family 30':creature?creature.name:(a[16]&402653184?'Basin ':loom?'Loom ':a[16]&4194304?'Pulse ':reef?'Shoal ':modern?'Mosaic ':a[16]&128?'Estuary ':'Basin ')+(a[15]>>>0)
  $('clock').textContent='Tick '+a[0].toLocaleString('en-US')
  $('total').textContent=a[1];$('living').textContent=a[17]+' groups'
  $('gen').textContent='Peak gen '+a[2]
@@ -177,13 +189,18 @@ function show(){
  history.forEach(([,y],i)=>ctx.lineTo(i*4,108-y*.27))
  ctx.strokeStyle='#73f5ce';ctx.lineWidth=3;ctx.stroke()
 }
-function start(seed,mask,replay=false){
+function start(seed,mask,replay=false,c=null){
  target=0
+ creature=c
  for(const o of Array.from($('field').options).slice(9))o.disabled=!(mask&1024)
  $('field').options[12].disabled=!(mask&8388608)
+ $('field').options[13].disabled=$('field').options[14].disabled=!c
+ if(field>=12&&!c){field=-1;$('field').selectedIndex=0}
  if((field===11&&!(mask&8388608))||(field>=8&&!(mask&1024))){field=-1;$('field').selectedIndex=0}
- core.init(seed,mask);watch=replay;selected=-1;history=[];edited=false
- $('number').value=seed;$('mask').value=mask;$('load').disabled=true
+ if(c)found(core,c,seed);else core.init(seed,mask)
+ watch=replay;selected=-1;history=[];edited=false
+ if(!c){$('number').value=seed;$('mask').value=mask}
+ $('load').disabled=true
  $('detail').textContent=watch?'Seed 6047 · Watch for splits at ticks 2628, 2693 and 2722.':'Inspect a site to follow its occupants. Warm colors indicate higher heat or waste. Brighter shades show more of the selected resource.'
  if(watch)core.run(2623)
  pause(false);show()
@@ -564,3 +581,11 @@ addEventListener('story',e=>story(e.detail))
 if(params.has('chain14'))story('chain14')
 if(params.has('chain15'))story('chain15')
 if(params.has('chain17'))story('chain17')
+addEventListener('creature',({detail:{c,seed,view}})=>{
+ $('modal').close()
+ field=view;$('field').selectedIndex=view+1
+ start(seed,c.mask,false,c)
+ $('detail').textContent=c.about
+ rate=8;document.querySelectorAll('[data-rate]').forEach(b=>b.classList.toggle('on',b.dataset.rate==='8'))
+ scrollTo({top:0})
+})

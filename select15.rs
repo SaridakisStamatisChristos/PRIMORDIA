@@ -57,9 +57,9 @@ impl Fates {
             if depth==0 || groups.contains_key(&id) {continue}
             let mut bodies:Vec<u32>=self.cells.iter().filter(|c|c.1==id).filter_map(|c|now.get(&c.0).copied()).collect();
             bodies.sort_unstable(); bodies.dedup();
-            let large=bodies.iter().filter(|b|groups[b].1>=2).count();
+            let large=bodies.iter().filter(|b|groups[b].1>=2+w.obs.extra).count();
             let k=if bodies.is_empty() {4} else if bodies.iter().any(|b|sources[b].len()>1) {3}
-                else if size>=4 && age>=5 && large>=2 {0} else if large<=1 {1} else {2};
+                else if size>=4+2*w.obs.extra && age>=5 && large>=2 {0} else if large<=1 {1} else {2};
             self.count[k]+=1;
         }
         self.cells=cells;

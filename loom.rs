@@ -149,3 +149,32 @@ impl World {
         out
     }
 }
+
+// Evolved founders for the live browser, 18.0. A genome is a flat list of integers:
+// 35 traits, the number of regulatory links, then source, target and weight of each.
+impl Genome {
+    #[allow(dead_code)]
+    fn encode(&self) -> Vec<i32> {
+        let mut v: Vec<i32> = self.g.into_iter().chain(self.program).chain(self.seam).chain([self.response])
+            .chain(self.tuning).chain([self.grip, self.enzyme, self.recognition]).chain(self.cleave).collect();
+        v.push(self.net.len() as i32);
+        for l in &self.net { v.extend([l.src as i32, l.dst as i32, l.w]) }
+        v
+    }
+    #[allow(dead_code)]
+    fn decode(v: &mut impl Iterator<Item = i32>) -> Self {
+        let mut n = || v.next().unwrap_or(0);
+        let mut g = Genome::plain();
+        g.g.fill_with(&mut n);
+        g.program.fill_with(&mut n);
+        g.seam.fill_with(&mut n);
+        g.response = n();
+        g.tuning.fill_with(&mut n);
+        g.grip = n();
+        g.enzyme = n();
+        g.recognition = n();
+        g.cleave.fill_with(&mut n);
+        g.net = (0..n()).map(|_| Link { src: n() as usize, dst: n() as usize, w: n() }).collect();
+        g
+    }
+}
