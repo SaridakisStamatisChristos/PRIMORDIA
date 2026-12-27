@@ -4,6 +4,8 @@
 
 **Controlled division, not small bodies, destroyed the specialists in 18.0.** That experiment never bred the four-cell rule with release switched off. Now it has been, from the same founders. Specialists stayed at 40.0% of groups. With release on they fell to 1.1%. **The second half of the story is weaker.** We could not show that larger bodies protect against controlled division specifically.
 
+> **Added after 21.0.** The open question below, protection against release specifically, was tested again on 36 new sources. [It was confirmed](REPLICATION21.md), with smaller and less uniform effects.
+
 | Question | Frozen criterion | Result |
 |---|---|---|
 | Do specialists persist in small bodies without release? | 10% of groups on average and in half of the sources | **Yes.** 40.0%, 11 of 12 |
