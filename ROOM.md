@@ -12,7 +12,7 @@
 
 All six planned tests passed.
 
-> **Added after 20.0.** This experiment lacked a control, the four-cell rule with release off. [It has now been run](CONTROL.md). Specialists stayed at 40.0% there, so controlled division and not small bodies destroyed them. Whether larger bodies protect against release *specifically* was tested too and is not shown. With release available they do keep more specialists, as below.
+> **Added after 20.0.** This experiment lacked a control, the four-cell rule with release off. [It has now been run](CONTROL.md). Specialists stayed at 40.0% there, so controlled division and not small bodies destroyed them. Whether larger bodies protect against release *specifically* was unclear there and [confirmed on 36 new sources](REPLICATION21.md), where a few sources kept their specialists even in small bodies. With release available they do keep more specialists, as below.
 
 ## Design
 

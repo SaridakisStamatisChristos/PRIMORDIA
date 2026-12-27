@@ -47,7 +47,10 @@ fn both18(w:&World)->std::collections::HashSet<u32> {
 }
 
 // 32 unseen trade-off worlds of 1000 ticks. Every line is counted by the six-cell rule.
-fn garden18(seed:u32, line:usize, assay:u32, pop:&[Propagule], cut:bool, on:bool) {
+fn garden18(seed:u32, line:usize, assay:u32, pop:&[Propagule], cut:bool, on:bool) { count18(seed,line,assay,pop,cut,on); }
+
+// The same, returning mature and divided group ticks.
+fn count18(seed:u32, line:usize, assay:u32, pop:&[Propagule], cut:bool, on:bool)->(u64,u64) {
     let mut lives=Lives::default();
     let mut t=[0u64;12];
     for k in 0..32 {
@@ -78,6 +81,7 @@ fn garden18(seed:u32, line:usize, assay:u32, pop:&[Propagule], cut:bool, on:bool
     }
     let n=tally16(&lives);
     println!("GARDEN{seed},{line},{assay},{},{}",t.map(|x|x.to_string()).join(","),n.map(|x|x.to_string()).join(","));
+    (t[4],t[5])
 }
 
 // Stage one is 15.0 line 3. Lines are numbered 0 to 3, stage one is 4.
