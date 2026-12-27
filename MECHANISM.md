@@ -2,7 +2,7 @@
 
 [Frozen plan](PLAN22.md) · [Replication 21.0](REPLICATION21.md) · [Current version](README.md)
 
-**The six-cell rule protects specialists by producing a different kind of controlled division, tied to the signal that sets a cell's role.** Both parts are needed. We gave evolved release programs to the original founders, froze them, and crossed them with the body rule. The six-cell program under the six-cell rule kept 47.8% of groups divided. Swap the program, swap the rule, or remove its weight on the developmental mark, and 5% to 7% remained.
+**The six-cell rule protects specialists by producing a different kind of controlled division, in which the signal that sets a cell's role usually outweighs the number of bonds.** Both the program and the rule are needed. We gave evolved release programs to the original founders, froze them, and crossed them with the body rule. The six-cell program under the six-cell rule kept 47.8% of groups divided. Swap the program, swap the rule, or remove its weight on the developmental mark, and 5% to 7% remained.
 
 | Test, points of divided groups | n | Mean difference | 95% low | 95% high | Median | Sources up | Sources down | Raw p | Holm p |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -30,7 +30,9 @@ One value per source, two-sided exact sign flips, one Holm family of four at 5%.
 - **The rule matters too.** The same six-cell program kept 42 points less when four-cell bodies counted.
 - **The weight on the mark matters.** The mark steers a cell's choice of reserve. Setting only that weight to zero cost 43 points.
 
-A bond opens only if both cells are willing. With a strong weight on the mark, a cell whose mark points the wrong way tends to refuse, which should keep cells of opposite roles together. This follows from the rule in the code. We did not measure which bonds opened.
+**What differs between the programs** (not planned). The weight on the mark was larger than the weight on bonds in 31 of 36 six-cell programs and in 7 of 36 four-cell programs. Many four-cell programs had a sizeable mark weight too, so the balance differs and not its mere presence.
+
+A bond opens only if both cells are willing. When the mark outweighs the bond count, a cell whose mark points the wrong way tends to refuse, which should keep cells of opposite roles together. This follows from the rule in the code. We did not measure which bonds opened.
 
 | Six-cell program, six-cell rule | Sources | Divided groups % | Mark removed % | Program under four-cell rule % |
 |---|---:|---:|---:|---:|
