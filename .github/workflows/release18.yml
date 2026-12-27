@@ -14,10 +14,13 @@ jobs:
           python3 stats18.py
           python3 stats19.py
           python3 long19.py
+          python3 stats20.py
           rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 --test world.rs -o /tmp/tests18
           /tmp/tests18
           rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 --cfg primordia19 --test world.rs -o /tmp/tests19
           /tmp/tests19
+          rustc --edition 2021 -O --cfg arena12 --cfg primordia13 --cfg primordia14 --cfg primordia15 --cfg primordia16 --cfg primordia17 --cfg primordia18 --cfg primordia19 --cfg primordia20 --test world.rs -o /tmp/tests20
+          /tmp/tests20
           node verify18.mjs
           rustc --edition 2021 -O -C strip=symbols --crate-type cdylib --target wasm32-unknown-unknown world.rs -o /tmp/world.wasm
           cmp /tmp/world.wasm world.wasm

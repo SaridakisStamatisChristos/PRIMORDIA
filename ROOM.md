@@ -12,6 +12,8 @@
 
 All six planned tests passed.
 
+> **Added after 20.0.** This experiment lacked a control, the four-cell rule with release off. [It has now been run](CONTROL.md). Specialists stayed at 40.0% there, so controlled division and not small bodies destroyed them. Whether larger bodies protect against release *specifically* was tested too and is not shown. With release available they do keep more specialists, as below.
+
 ## Design
 
 **Stage one** rebred the 15.0 specialists from new sources: trade-off world, no bond release, 100 generations. The first 12 sources with at least 10% divided groups went on. It took 22 sources, so 12 of 22 is this screen's pass rate and not part of any test.
