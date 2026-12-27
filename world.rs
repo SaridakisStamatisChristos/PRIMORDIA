@@ -1215,7 +1215,7 @@ fn campaign(p: usize, k: u32) {
 }
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
-    let args: Vec<_> = std::env::args().collect(); #[cfg(primordia21)] if args[1] == "again" { return trials21(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap())); } #[cfg(primordia20)] if args[1] == "control" { return trials20(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap())); }
+    let args: Vec<_> = std::env::args().collect(); #[cfg(primordia22)] if args[1] == "fixed" { return trials22(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap())); } #[cfg(primordia21)] if args[1] == "again" { return trials21(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap())); } #[cfg(primordia20)] if args[1] == "control" { return trials20(args[2].parse().unwrap(), args.get(3).map_or(1, |x| x.parse().unwrap())); }
     #[cfg(primordia19)]
     if args[1] == "creature19" {
         creature19(args[2].parse().unwrap(), args[3].parse().unwrap());
@@ -1744,3 +1744,6 @@ include!("select20.rs");
 
 #[cfg(primordia21)]
 include!("select21.rs");
+
+#[cfg(primordia22)]
+include!("select22.rs");

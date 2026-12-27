@@ -4,6 +4,8 @@
 
 **On 36 new sources, evolving controlled division sharply reduced division of labor in small bodies, and a larger body rule protected against that loss.** All three planned tests passed. The protection was the open question of 20.0. **Neither effect is absolute.** Specialists survived release in small bodies in 4 of 36 sources, and were lost despite the larger body rule in 12 of 36.
 
+> **Added after 22.0.** [Why the larger rule helps](MECHANISM.md) has now been tested. It produces a release program that responds more to the signal setting cell roles.
+
 | Question | Frozen criterion | Result |
 |---|---|---|
 | Does the loss replicate? | Specialists persist without release, and more remain with it off than on | **Yes.** 33.5% against 5.1% |
